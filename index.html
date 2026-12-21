@@ -23,6 +23,7 @@ body{
 }
 .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
 header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+header.top h1{color:#0f3f3a}
 .logo{width:44px;height:44px;border-radius:12px;background:var(--brand);display:grid;place-items:center;flex:0 0 auto}
 .logo svg{width:26px;height:26px}
 h1{font-size:1.45rem;margin:0;font-weight:700;letter-spacing:0}
@@ -99,9 +100,6 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:v
 <div class="wrap">
 
 <header class="top">
-  <div class="logo" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-  </div>
   <div>
     <h1>لوحة تحليل البيانات</h1>
     <p class="sub">ارفع ملف CSV واحصل على تقرير فوري: مبيعات، إنتاج مصنع، أو تنظيف بيانات.</p>
@@ -118,7 +116,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:v
 <section class="card drop" id="drop">
   <h2>اسحب ملف CSV هنا أو اضغط للاختيار</h2>
   <p>أول صف يجب أن يحتوي أسماء الأعمدة. يدعم الفاصلة والفاصلة المنقوطة والتاب، والأرقام العربية، وترميز UTF-8.</p>
-  <input type="file" id="file" accept=".csv,.txt,text/csv" class="hidden">
+  <input type="file" id="file" accept=".csv,.txt,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
   <div class="samples">
     <button class="btn small" data-sample="sales">نموذج: مبيعات</button>
     <button class="btn small" data-sample="factory">نموذج: إنتاج مصنع</button>
@@ -144,8 +142,8 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:v
         <div class="meta" id="sales-meta"></div>
       </div>
       <div class="filters">
-        <div class="field"><label for="sales-from">من تاريخ</label><input type="date" id="sales-from"></div>
-        <div class="field"><label for="sales-to">إلى تاريخ</label><input type="date" id="sales-to"></div>
+        <div class="field"><label for="sales-from">من تاريخ (يوم/شهر/سنة)</label><input type="text" id="sales-from" placeholder="01/07/2026" inputmode="numeric" dir="ltr" size="11"></div>
+        <div class="field"><label for="sales-to">إلى تاريخ (يوم/شهر/سنة)</label><input type="text" id="sales-to" placeholder="31/12/2026" inputmode="numeric" dir="ltr" size="11"></div>
         <button class="btn small" id="sales-reset">إلغاء الفلتر</button>
       </div>
     </div>
@@ -168,8 +166,8 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:v
         <div class="meta" id="factory-meta"></div>
       </div>
       <div class="filters">
-        <div class="field"><label for="factory-from">من تاريخ</label><input type="date" id="factory-from"></div>
-        <div class="field"><label for="factory-to">إلى تاريخ</label><input type="date" id="factory-to"></div>
+        <div class="field"><label for="factory-from">من تاريخ (يوم/شهر/سنة)</label><input type="text" id="factory-from" placeholder="01/07/2026" inputmode="numeric" dir="ltr" size="11"></div>
+        <div class="field"><label for="factory-to">إلى تاريخ (يوم/شهر/سنة)</label><input type="text" id="factory-to" placeholder="31/12/2026" inputmode="numeric" dir="ltr" size="11"></div>
         <button class="btn small" id="factory-reset">إلغاء الفلتر</button>
       </div>
     </div>
@@ -274,6 +272,11 @@ function parseDate(v){
   if (m && AR_MONTHS[m[2]] !== undefined) return new Date(Date.UTC(+m[3], AR_MONTHS[m[2]], +m[1]));
   const d = new Date(s);
   return isNaN(d.getTime()) ? null : new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+}
+function fmtDateLat(d){
+  if (!d) return "";
+  const p = n => String(n).padStart(2, "0");
+  return p(d.getUTCDate()) + "/" + p(d.getUTCMonth()+1) + "/" + d.getUTCFullYear();
 }
 function ymd(d){
   const p = n => String(n).padStart(2, "0");
@@ -391,6 +394,11 @@ const PALETTE = ["#0f766e","#0ea5a4","#f59e0b","#6366f1","#ec4899","#84cc16","#f
 function esc(s){
   return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+/* هامش محور القيم: يُحسب من أطول رقم حتى لا يُقطع */
+function axisGutter(maxV){
+  const label = fmtEn(maxV, maxV < 10 ? 1 : 0);
+  return Math.max(34, label.length * 6.6 + 14);
+}
 function niceMax(v){
   if (!isFinite(v) || v <= 0) return 1;
   const exp = Math.floor(Math.log10(v));
@@ -406,10 +414,11 @@ function svgWrap(w, h, inner, extra){
 /* خط زمني */
 function lineChart(pts, opts){
   opts = opts || {};
-  const W = 470, H = 240, L = 72, R = 10, T = 14, B = 38;
-  const iw = W - L - R, ih = H - T - B;
+  const W = 470, H = 240, R = 10, T = 14, B = 38;
   if (!pts.length) return '<p class="hint">لا توجد بيانات في النطاق المحدد.</p>';
   const maxV = niceMax(Math.max.apply(null, pts.map(p => p.v)) || 1);
+  const L = axisGutter(maxV);
+  const iw = W - L - R, ih = H - T - B;
   const minX = 0, maxX = Math.max(1, pts.length - 1);
   const x = i => L + (maxX === minX ? iw/2 : (i - minX) / (maxX - minX) * iw);
   const y = v => T + ih - (v / maxV) * ih;
@@ -441,49 +450,151 @@ function lineChart(pts, opts){
 function hBar(items, opts){
   opts = opts || {};
   const n = items.length;
-  const W = 470, rowH = 34, T = 6, L = 132, R = 62;
-  const H = Math.max(80, n * rowH + T * 2);
   if (!n) return '<p class="hint">لا توجد بيانات كافية.</p>';
   const maxV = Math.max.apply(null, items.map(i => i.v)) || 1;
+  const W = 470, rowH = 34, T = 6, H = Math.max(80, n * rowH + T * 2);
+  const R = 148;                                                     // أسماء المنتجات (يمين)
+  const L = Math.max(56, String(fmtEn(maxV, 0)).length * 6.6 + 18);   // قيم الأعمدة (شمال)
+  const trackRight = W - 6 - R;
+  const trackW = trackRight - L;
   let g = "";
   items.forEach((it, i) => {
     const yy = T + i * rowH;
-    const w = Math.max(2, (it.v / maxV) * (W - L - R));
+    const w = Math.max(2, (it.v / maxV) * trackW);
     const col = it.color || PALETTE[i % PALETTE.length];
-    g += '<text x="' + (W-6) + '" y="' + (yy + rowH/2 + 4) + '" text-anchor="end" font-size="11.5" fill="#12211f">' + esc(cut(it.k, 22)) + "</text>";
-    g += '<rect x="' + (W-6-L) + '" y="' + (yy + 7) + '" width="' + (W-L-R) + '" height="' + (rowH-16) + '" rx="5" fill="#f1f6f5"/>';
-    g += '<rect x="' + (W-6-L-w) + '" y="' + (yy + 7) + '" width="' + w.toFixed(1) + '" height="' + (rowH-16) + '" rx="5" fill="' + col + '"><title>' + esc(it.k) + ": " + esc(fmtEn(it.v, opts.digits || 0)) + "</title></rect>";
-    g += '<text x="' + (W-6-L-w-8).toFixed(1) + '" y="' + (yy + rowH/2 + 4) + '" text-anchor="end" font-size="10.5" fill="#5d7370" direction="ltr">' + esc(fmtEn(it.v, opts.digits || 0)) + "</text>";
-  });
-  return svgWrap(W, H, g, 'aria-label="' + esc(opts.title || "أعمدة") + '"');
-}
-/* أعمدة رأسية (مقارنة خطوط) */
-function vBar(items, opts){
-  opts = opts || {};
-  const W = 470, H = 240, L = 68, R = 10, T = 14, B = 44;
-  const iw = W - L - R, ih = H - T - B;
-  if (!items.length) return '<p class="hint">لا توجد بيانات كافية.</p>';
-  const maxV = niceMax(Math.max.apply(null, items.map(i => i.v)) || 1);
-  const bw = Math.min(64, (iw / items.length) * 0.6);
-  let g = "";
-  for (let t = 0; t <= 4; t++){
-    const v = maxV * t / 4, yy = T + ih - (v / maxV) * ih;
-    g += '<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W-R) + '" y2="' + yy.toFixed(1) + '" stroke="#eef3f2"/>';
-    g += '<text x="' + (L-8) + '" y="' + (yy+4).toFixed(1) + '" text-anchor="end" font-size="10" fill="#5d7370">' + esc(fmtEn(v, maxV < 10 ? 1 : 0)) + "</text>";
-  }
-  items.forEach((it, i) => {
-    const cx = L + (iw / items.length) * (i + 0.5);
-    const h = Math.max(2, (it.v / maxV) * ih);
-    const col = it.color || PALETTE[i % PALETTE.length];
-    g += '<rect x="' + (cx - bw/2).toFixed(1) + '" y="' + (T + ih - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5" fill="' + col + '"><title>' + esc(it.k) + ": " + esc(fmtEn(it.v, opts.digits || 0)) + "</title></rect>";
-    g += '<text x="' + cx.toFixed(1) + '" y="' + (T + ih - h - 6).toFixed(1) + '" text-anchor="middle" font-size="10.5" fill="#12211f" direction="ltr">' + esc(fmtEn(it.v, opts.digits || 0)) + "</text>";
-    g += '<text x="' + cx.toFixed(1) + '" y="' + (H-18) + '" text-anchor="middle" font-size="11" fill="#5d7370">' + esc(cut(it.k, 12)) + "</text>";
+    g += '<text x="' + (W-6) + '" y="' + (yy + rowH/2 + 4) + '" text-anchor="end" font-size="11.5" fill="#12211f">' + esc(cut(it.k, 20)) + "</text>";
+    g += '<rect x="' + L + '" y="' + (yy + 7) + '" width="' + trackW.toFixed(1) + '" height="' + (rowH-16) + '" rx="5" fill="#f1f6f5"/>';
+    g += '<rect x="' + (trackRight-w).toFixed(1) + '" y="' + (yy + 7) + '" width="' + w.toFixed(1) + '" height="' + (rowH-16) + '" rx="5" fill="' + col + '"><title>' + esc(it.k) + ": " + esc(fmtEn(it.v, opts.digits || 0)) + "</title></rect>";
+    g += '<text x="' + (trackRight-w-8).toFixed(1) + '" y="' + (yy + rowH/2 + 4) + '" text-anchor="end" font-size="10.5" fill="#5d7370" direction="ltr">' + esc(fmtEn(it.v, opts.digits || 0)) + "</text>";
   });
   return svgWrap(W, H, g, 'aria-label="' + esc(opts.title || "أعمدة") + '"');
 }
 function cut(s, n){
   s = String(s);
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
+}
+
+/* ---------- قراءة ملفات Excel (xlsx) داخل المتصفح بلا مكتبات ---------- */
+async function inflateRaw(u8){
+  if (typeof DecompressionStream === "undefined") throw new Error("المتصفح قديم ولا يدعم فك ضغط xlsx");
+  const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function unzip(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--){
+    if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("الملف ليس ملف Excel صالحًا (zip)");
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const index = new Map();
+  for (let i = 0; i < count; i++){
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const csize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const cmtLen = dv.getUint16(off + 32, true);
+    const lho = dv.getUint32(off + 42, true);
+    const name = new TextDecoder("utf-8").decode(u8.subarray(off + 46, off + 46 + nameLen));
+    index.set(name, {method, csize, lho});
+    off += 46 + nameLen + extraLen + cmtLen;
+  }
+  return {
+    names: Array.from(index.keys()),
+    async get(name){
+      const e = index.get(name);
+      if (!e) return null;
+      const nl = dv.getUint16(e.lho + 26, true), el = dv.getUint16(e.lho + 28, true);
+      const start = e.lho + 30 + nl + el;
+      const data = u8.subarray(start, start + e.csize);
+      if (e.method === 0) return data;
+      if (e.method === 8) return await inflateRaw(data);
+      throw new Error("طريقة ضغط غير مدعومة داخل الملف");
+    }
+  };
+}
+function colIndexFromRef(ref){
+  const m = /^([A-Z]+)/.exec(ref || "");
+  if (!m) return -1;
+  let n = 0;
+  for (const ch of m[1]) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+function excelSerialToDate(v){
+  const d = new Date(Math.round((v - 25569) * 86400000));
+  return isNaN(d.getTime()) ? null : new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+}
+async function readXlsx(buf){
+  const zip = await unzip(buf);
+  const xml = t => new DOMParser().parseFromString(t, "application/xml");
+  let shared = [];
+  const ss = await zip.get("xl/sharedStrings.xml");
+  if (ss){
+    const doc = xml(new TextDecoder("utf-8").decode(ss));
+    shared = Array.from(doc.getElementsByTagName("si")).map(si => {
+      let out = "";
+      for (const t of si.getElementsByTagName("t")) out += t.textContent;
+      return out;
+    });
+  }
+  const dateStyles = new Set();
+  const st = await zip.get("xl/styles.xml");
+  if (st){
+    const doc = xml(new TextDecoder("utf-8").decode(st));
+    const fmts = new Map();
+    for (const nf of doc.getElementsByTagName("numFmt")) fmts.set(+nf.getAttribute("numFmtId"), nf.getAttribute("formatCode") || "");
+    const xfs = doc.getElementsByTagName("cellXfs")[0];
+    if (xfs) Array.from(xfs.getElementsByTagName("xf")).forEach((xf, idx) => {
+      const id = +xf.getAttribute("numFmtId");
+      const code = fmts.get(id) || "";
+      const isDate = (id >= 14 && id <= 22) || (id >= 45 && id <= 47) || (/[dmy]/i.test(code) && !/[$€£#]/.test(code));
+      if (isDate) dateStyles.add(idx);
+    });
+  }
+  const sheetName = zip.names.filter(n => /^xl\/worksheets\/sheet\d*\.xml$/.test(n)).sort()[0];
+  if (!sheetName) throw new Error("لا توجد ورقة بيانات داخل الملف");
+  const sh = await zip.get(sheetName);
+  const doc = xml(new TextDecoder("utf-8").decode(sh));
+  const matrix = [];
+  for (const row of Array.from(doc.getElementsByTagName("row"))){
+    const arr = [];
+    for (const c of Array.from(row.getElementsByTagName("c"))){
+      const idx = colIndexFromRef(c.getAttribute("r"));
+      const t = c.getAttribute("t");
+      const sIdx = +(c.getAttribute("s") || -1);
+      const vEl = c.getElementsByTagName("v")[0];
+      let val = "";
+      if (t === "s") val = shared[+(vEl ? vEl.textContent : 0)] || "";
+      else if (t === "inlineStr"){ const tt = c.getElementsByTagName("t")[0]; val = tt ? tt.textContent : ""; }
+      else if (t === "b") val = vEl && vEl.textContent === "1" ? "نعم" : "لا";
+      else if (t === "str") val = vEl ? vEl.textContent : "";
+      else if (vEl){
+        const raw = vEl.textContent;
+        if (dateStyles.has(sIdx) && !isNaN(+raw)){
+          const d = excelSerialToDate(+raw);
+          val = d ? ymd(d) : raw;
+        } else val = raw;
+      }
+      if (idx >= 0) arr[idx] = val;
+    }
+    for (let i = 0; i < arr.length; i++) if (arr[i] === undefined) arr[i] = "";
+    matrix.push(arr);
+  }
+  const clean = matrix.filter(r => r.some(v => String(v).trim() !== ""));
+  if (!clean.length) throw new Error("الورقة فاضية");
+  const headers = clean[0].map((h, i) => {
+    const t = String(h).trim().replace(/\s+/g, " ");
+    return t === "" ? "عمود " + (i + 1) : t;
+  });
+  const rows = clean.slice(1).map(r => {
+    const o = {};
+    headers.forEach((h, i) => { o[h] = r[i] === undefined ? "" : String(r[i]).trim(); });
+    return o;
+  });
+  return {headers, rows};
 }
 
 /* ---------- حالة التطبيق ---------- */
@@ -552,9 +663,14 @@ function groupSum(list, keyFn, valFn){
   });
   return m;
 }
+function readRangeInputs(m){
+  const f = parseDate($("#" + m + "-from").value);
+  const t = parseDate($("#" + m + "-to").value);
+  return {from: f, to: t};
+}
 function salesFiltered(){
-  const from = $("#sales-from").value ? new Date($("#sales-from").value + "T00:00:00Z") : null;
-  const to = $("#sales-to").value ? new Date($("#sales-to").value + "T00:00:00Z") : null;
+  const r = readRangeInputs("sales");
+  const from = r.from, to = r.to;
   return S.sales.valid.filter(r => {
     if (!r.date) return !from && !to ? true : false;
     if (from && r.date < from) return false;
@@ -570,7 +686,7 @@ function renderSales(){
   const products = groupSum(list, r => r.product, r => r.revenue);
   const units = list.reduce((s, r) => s + (isNaN(r.qty) ? 0 : r.qty), 0);
   const days = new Set(list.filter(r => r.date).map(r => ymd(r.date))).size;
-  const span = a.range ? fmtDateAr(a.range.min) + " ← " + fmtDateAr(a.range.max) : "لا يوجد عمود تاريخ";
+  const span = a.range ? "من " + toArabicDigits(fmtDateLat(a.range.min)) + " إلى " + toArabicDigits(fmtDateLat(a.range.max)) : "لا يوجد عمود تاريخ";
 
   $("#sales-meta").textContent = "الملف: " + S.name + " · " + fmtAr(list.length) + " صف داخل الفلتر من " + fmtAr(a.rows.length) + " · " + span;
 
@@ -636,7 +752,7 @@ function shortPeriod(k, monthly){
   // محاور الرسوم: أرقام لاتينية
   if (monthly){
     const [y, m] = k.split("-");
-    return m + "/" + y.slice(2);
+    return m + "/" + y;
   }
   const [, m, d] = k.split("-");
   return d + "/" + m;
@@ -659,7 +775,9 @@ function summarySales(){
       (products[1] ? "، يليه «" + esc(products[1][0]) + "» بـ" + fmtAr(products[1][1]) + "." : "."));
     if (products.length >= 5){
       const top5 = products.slice(0, 5).reduce((s, p) => s + p[1], 0);
-      out.push("أول خمسة منتجات تستحوذ على " + fmtAr(total ? top5 / total * 100 : 0, 1) + "٪ من الإيراد، والباقي موزع على " + fmtAr(products.length - 5) + " منتجًا.");
+      const rest = products.length - 5;
+      const restTxt = rest === 1 ? "منتج واحد" : rest === 2 ? "منتجين" : fmtAr(rest) + " منتجات";
+      out.push("أول خمسة منتجات تستحوذ على " + fmtAr(total ? top5 / total * 100 : 0, 1) + "٪ من الإيراد، والباقي موزع على " + restTxt + ".");
     }
   }
   if (regions.length) out.push("أعلى منطقة/فئة هي «" + esc(regions[0][0]) + "» بـ" + fmtAr(regions[0][1]) + "، وأقلها «" + esc(regions[regions.length-1][0]) + "» بـ" + fmtAr(regions[regions.length-1][1]) + ".");
@@ -677,7 +795,7 @@ function summarySales(){
         return maxD.getUTCDate() < 25;
       })();
       out.push("مقارنة الشهر الأخير (" + shortPeriod(kLast, true) + "): " + fmtAr(last) + " مقابل " + fmtAr(prev) + " في " + shortPeriod(kPrev, true) +
-        " — " + (ch >= 0 ? "نمو " : "تراجع ") + fmtAr(Math.abs(ch), 1) + "٪" + (partial ? " (الشهر الأخير غير مكتمل حتى " + fmtDateAr(a.range.max) + ")." : "."));
+        " — " + (ch >= 0 ? "نمو " : "تراجع ") + fmtAr(Math.abs(ch), 1) + "٪" + (partial ? " (الشهر الأخير غير مكتمل حتى " + toArabicDigits(fmtDateLat(a.range.max)) + ")." : "."));
     }
   }
   if (S.clean && (S.clean.missingBefore || S.clean.dupCount))
@@ -758,8 +876,8 @@ function analyzeFactory(headers, rows){
   return {cols: c, recs, rows, downtimeUnit, range: dateRangeOf(rows, c.date)};
 }
 function factoryFiltered(){
-  const from = $("#factory-from").value ? new Date($("#factory-from").value + "T00:00:00Z") : null;
-  const to = $("#factory-to").value ? new Date($("#factory-to").value + "T00:00:00Z") : null;
+  const r = readRangeInputs("factory");
+  const from = r.from, to = r.to;
   return S.factory.recs.filter(r => {
     if (!r.date) return !from && !to ? true : false;
     if (from && r.date < from) return false;
@@ -777,7 +895,7 @@ function renderFactory(){
   const downHours = f.downtimeUnit === "ساعة" ? down : down / 60;
 
   $("#factory-meta").textContent = "الملف: " + S.name + " · " + fmtAr(list.length) + " سجل إنتاج · " +
-    (f.range ? fmtDateAr(f.range.min) + " ← " + fmtDateAr(f.range.max) : "بلا عمود تاريخ");
+    (f.range ? "من " + toArabicDigits(fmtDateLat(f.range.min)) + " إلى " + toArabicDigits(fmtDateLat(f.range.max)) : "بلا عمود تاريخ");
 
   const downClass = downHours > 24 ? "kpi warn" : "kpi";
   const defectClass = defectRate > 5 ? "kpi alert" : "kpi";
@@ -962,25 +1080,29 @@ function showViews(which){
   $("#empty").classList.add("hidden");
 }
 function loadText(text, name){
+  let parsed;
+  try { parsed = parseCSV(text); }
+  catch (err){ notice("bad", "تعذّرت قراءة الملف: " + esc(err.message)); return; }
+  loadTable(parsed.headers, parsed.rows, name, parsed.delim);
+}
+function loadTable(headers, rows, name, delim){
   try {
     const t0 = performance.now();
-    const parsed = parseCSV(text);
-    if (!parsed.headers.length || !parsed.rows.length){
+    if (!headers.length || !rows.length){
       notice("bad", "الملف فارغ أو لا يحتوي صفوف بيانات بعد سطر الأعمدة. تأكد أن أول صف يحمل أسماء الأعمدة.");
       return;
     }
-    S.headers = parsed.headers; S.rows = parsed.rows; S.name = name; S.delim = parsed.delim;
-    S.mode = detectMode(parsed.headers, parsed.rows);
-    S.sales = analyzeSales(parsed.headers, parsed.rows);
-    S.sales.rows = parsed.rows;
-    S.factory = analyzeFactory(parsed.headers, parsed.rows);
-    S.clean = analyzeClean(parsed.headers, parsed.rows);
+    S.headers = headers; S.rows = rows; S.name = name; S.delim = delim || ",";
+    S.mode = detectMode(headers, rows);
+    S.sales = analyzeSales(headers, rows);
+    S.sales.rows = rows;
+    S.factory = analyzeFactory(headers, rows);
+    S.clean = analyzeClean(headers, rows);
 
-    // الفلاتر الزمنية
     const rng = S.sales.range || S.factory.range;
     ["sales","factory"].forEach(m => {
       const f = $("#" + m + "-from"), t = $("#" + m + "-to");
-      if (rng){ f.value = ymd(rng.min); t.value = ymd(rng.max); f.min = f.max = ""; }
+      if (rng){ f.value = fmtDateLat(rng.min); t.value = fmtDateLat(rng.max); }
       else { f.value = ""; t.value = ""; }
     });
 
@@ -998,7 +1120,7 @@ function loadText(text, name){
     $("#foot-stamp").textContent = "آخر تحليل: " + fmtAr(new Date().toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"})) + " · " + fmtAr(S.rows.length) + " صف";
     window.__DASH_READY = {rows: S.rows.length, cols: S.headers.length, mode: S.mode, name: name};
   } catch (err){
-    notice("bad", "تعذّرت قراءة الملف: " + esc(err.message) + ". تأكد أنه ملف CSV نصي.");
+    notice("bad", "تعذّرت قراءة الملف: " + esc(err.message) + ".");
     console.error(err);
   }
 }
@@ -1010,6 +1132,23 @@ function renderAll(){
 }
 function readFile(file){
   $("#loading").classList.remove("hidden");
+  const isX = /\.(xlsx|xlsm)$/i.test(file.name || "");
+  if (isX){
+    const fr = new FileReader();
+    fr.onload = async () => {
+      try {
+        const out = await readXlsx(fr.result);
+        $("#loading").classList.add("hidden");
+        loadTable(out.headers, out.rows, file.name, "xlsx");
+      } catch (e){
+        $("#loading").classList.add("hidden");
+        notice("bad", "تعذّرت قراءة ملف Excel: " + esc(e.message) + ". جرّب تصديره CSV.");
+      }
+    };
+    fr.onerror = () => { $("#loading").classList.add("hidden"); notice("bad", "تعذّرت قراءة الملف من الجهاز."); };
+    fr.readAsArrayBuffer(file);
+    return;
+  }
   const fr = new FileReader();
   fr.onload = () => { $("#loading").classList.add("hidden"); loadText(String(fr.result), file.name); };
   fr.onerror = () => { $("#loading").classList.add("hidden"); notice("bad", "تعذّرت قراءة الملف من الجهاز."); };
@@ -1046,8 +1185,8 @@ function wire(){
     $("#" + m + "-to").addEventListener("change", () => { if (m === "sales") renderSales(); else renderFactory(); });
     $("#" + m + "-reset").addEventListener("click", () => {
       const rng = m === "sales" ? S.sales.range : S.factory.range;
-      $("#" + m + "-from").value = rng ? ymd(rng.min) : "";
-      $("#" + m + "-to").value = rng ? ymd(rng.max) : "";
+      $("#" + m + "-from").value = rng ? fmtDateLat(rng.min) : "";
+      $("#" + m + "-to").value = rng ? fmtDateLat(rng.max) : "";
       if (m === "sales") renderSales(); else renderFactory();
     });
   });
@@ -1076,8 +1215,14 @@ wire();
   if (tab && ["sales","factory","clean"].includes(tab)){ S.mode = tab; if (S.rows.length) renderAll(); }
   const f = p.get("file");
   if (f){
-    fetch(f).then(r => r.text()).then(t => loadText(t, f.split("/").pop()))
-      .catch(() => notice("warn", "تعذّر تحميل الملف من المسار المحدد."));
+    const nm = f.split("/").pop();
+    if (/\.(xlsx|xlsm)$/i.test(f)){
+      fetch(f).then(r => r.arrayBuffer()).then(b => readXlsx(b)).then(o => loadTable(o.headers, o.rows, nm, "xlsx"))
+        .catch(e => notice("warn", "تعذّر تحميل ملف Excel: " + esc(e.message)));
+    } else {
+      fetch(f).then(r => r.text()).then(t => loadText(t, nm))
+        .catch(() => notice("warn", "تعذّر تحميل الملف من المسار المحدد."));
+    }
   }
 })();
 </script>
