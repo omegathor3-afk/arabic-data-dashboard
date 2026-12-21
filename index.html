@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة تحليل البيانات — تقارير فورية من ملف CSV</title>
-<meta name="description" content="لوحة تحليل بيانات عربية تعمل بلا إنترنت: مبيعات، إنتاج مصنع، وتنظيف بيانات، من ملف CSV يرفعه المستخدم.">
+<title>لوحة تحليل البيانات — تقارير فورية من ملف CSV أو Excel</title>
+<meta name="description" content="لوحة تحليل بيانات عربية تعمل بلا إنترنت: مبيعات، إنتاج مصنع، وتنظيف بيانات، من ملف CSV أو Excel يرفعه المستخدم.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Crect x='14' y='34' width='8' height='16' rx='2' fill='%23fff'/%3E%3Crect x='28' y='24' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='42' y='16' width='8' height='34' rx='2' fill='%23fff'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -102,7 +102,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:v
 <header class="top">
   <div>
     <h1>لوحة تحليل البيانات</h1>
-    <p class="sub">ارفع ملف CSV واحصل على تقرير فوري: مبيعات، إنتاج مصنع، أو تنظيف بيانات.</p>
+    <p class="sub">ارفع ملف CSV أو Excel واحصل على تقرير فوري: مبيعات، إنتاج مصنع، أو تنظيف بيانات.</p>
   </div>
 </header>
 
@@ -114,7 +114,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:v
 </div>
 
 <section class="card drop" id="drop">
-  <h2>اسحب ملف CSV هنا أو اضغط للاختيار</h2>
+  <h2>اسحب ملف CSV أو Excel هنا، أو اضغط للاختيار</h2>
   <p>أول صف يجب أن يحتوي أسماء الأعمدة. يدعم الفاصلة والفاصلة المنقوطة والتاب، والأرقام العربية، وترميز UTF-8.</p>
   <input type="file" id="file" accept=".csv,.txt,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
   <div class="samples">
@@ -142,8 +142,8 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:v
         <div class="meta" id="sales-meta"></div>
       </div>
       <div class="filters">
-        <div class="field"><label for="sales-from">من تاريخ (يوم/شهر/سنة)</label><input type="text" id="sales-from" placeholder="01/07/2026" inputmode="numeric" dir="ltr" size="11"></div>
-        <div class="field"><label for="sales-to">إلى تاريخ (يوم/شهر/سنة)</label><input type="text" id="sales-to" placeholder="31/12/2026" inputmode="numeric" dir="ltr" size="11"></div>
+        <div class="field"><label for="sales-from">من تاريخ (يوم/شهر/سنة)</label><input type="text" id="sales-from" placeholder="٠١/٠٧/٢٠٢٦" inputmode="numeric" dir="ltr" size="11"></div>
+        <div class="field"><label for="sales-to">إلى تاريخ (يوم/شهر/سنة)</label><input type="text" id="sales-to" placeholder="٣١/١٢/٢٠٢٦" inputmode="numeric" dir="ltr" size="11"></div>
         <button class="btn small" id="sales-reset">إلغاء الفلتر</button>
       </div>
     </div>
@@ -166,8 +166,8 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:v
         <div class="meta" id="factory-meta"></div>
       </div>
       <div class="filters">
-        <div class="field"><label for="factory-from">من تاريخ (يوم/شهر/سنة)</label><input type="text" id="factory-from" placeholder="01/07/2026" inputmode="numeric" dir="ltr" size="11"></div>
-        <div class="field"><label for="factory-to">إلى تاريخ (يوم/شهر/سنة)</label><input type="text" id="factory-to" placeholder="31/12/2026" inputmode="numeric" dir="ltr" size="11"></div>
+        <div class="field"><label for="factory-from">من تاريخ (يوم/شهر/سنة)</label><input type="text" id="factory-from" placeholder="٠١/٠٧/٢٠٢٦" inputmode="numeric" dir="ltr" size="11"></div>
+        <div class="field"><label for="factory-to">إلى تاريخ (يوم/شهر/سنة)</label><input type="text" id="factory-to" placeholder="٣١/١٢/٢٠٢٦" inputmode="numeric" dir="ltr" size="11"></div>
         <button class="btn small" id="factory-reset">إلغاء الفلتر</button>
       </div>
     </div>
@@ -819,7 +819,7 @@ function summarySales(){
         if (!maxD) return false;
         return maxD.getUTCDate() < 25;
       })();
-      out.push("مقارنة الشهر الأخير (" + shortPeriod(kLast, true) + "): " + fmtAr(last) + " مقابل " + fmtAr(prev) + " في " + shortPeriod(kPrev, true) +
+      out.push("مقارنة الشهر الأخير (" + toArabicDigits(shortPeriod(kLast, true)) + "): " + fmtAr(last) + " مقابل " + fmtAr(prev) + " في " + toArabicDigits(shortPeriod(kPrev, true)) +
         " — " + (ch >= 0 ? "نمو " : "تراجع ") + fmtAr(Math.abs(ch), 1) + "٪" + (partial ? " (الشهر الأخير غير مكتمل حتى " + toArabicDigits(fmtDateLat(a.range.max)) + ")." : "."));
     }
   }
@@ -1127,7 +1127,7 @@ function loadTable(headers, rows, name, delim){
     const rng = S.sales.range || S.factory.range;
     ["sales","factory"].forEach(m => {
       const f = $("#" + m + "-from"), t = $("#" + m + "-to");
-      if (rng){ f.value = fmtDateLat(rng.min); t.value = fmtDateLat(rng.max); }
+      if (rng){ f.value = toArabicDigits(fmtDateLat(rng.min)); t.value = toArabicDigits(fmtDateLat(rng.max)); }
       else { f.value = ""; t.value = ""; }
     });
 
@@ -1210,8 +1210,8 @@ function wire(){
     $("#" + m + "-to").addEventListener("change", () => { if (m === "sales") renderSales(); else renderFactory(); });
     $("#" + m + "-reset").addEventListener("click", () => {
       const rng = m === "sales" ? S.sales.range : S.factory.range;
-      $("#" + m + "-from").value = rng ? fmtDateLat(rng.min) : "";
-      $("#" + m + "-to").value = rng ? fmtDateLat(rng.max) : "";
+      $("#" + m + "-from").value = rng ? toArabicDigits(fmtDateLat(rng.min)) : "";
+      $("#" + m + "-to").value = rng ? toArabicDigits(fmtDateLat(rng.max)) : "";
       if (m === "sales") renderSales(); else renderFactory();
     });
   });
