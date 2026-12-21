@@ -67,7 +67,7 @@ h1{font-size:1.45rem;margin:0;font-weight:700;letter-spacing:0}
 .chart{padding:18px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .chart h3{margin:0 0 4px;font-size:.98rem}
 .chart .hint{color:var(--muted);font-size:.8rem;margin:0 0 12px}
-.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;direction:ltr}
 table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
 th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}
 th{background:#f7faf9;color:var(--muted);font-weight:600;font-size:.82rem;white-space:nowrap}
@@ -409,7 +409,7 @@ function niceMax(v){
 }
 function svgWrap(w, h, inner, extra){
   return '<svg viewBox="0 0 ' + w + " " + h + '" role="img" ' + (extra || "") +
-    ' preserveAspectRatio="xMidYMid meet" font-family="Segoe UI,Tahoma,sans-serif">' + inner + "</svg>";
+    ' direction="ltr" preserveAspectRatio="xMidYMid meet" font-family="Segoe UI,Tahoma,sans-serif">' + inner + "</svg>";
 }
 /* خط زمني */
 function lineChart(pts, opts){
