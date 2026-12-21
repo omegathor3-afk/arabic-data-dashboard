@@ -720,10 +720,11 @@ function summaryClean(){
   if (worst.length) out.push("أكثر الأعمدة نقصًا: " + worst.map(m => "«" + esc(m.col) + "» (" + fmtAr(m.blanks) + " خلية، " + fmtAr(m.pct, 1) + "٪)").join("، ") + ".");
   else out.push("لا توجد خلايا ناقصة.");
   out.push(c.dupCount ? "يوجد " + fmtAr(c.dupCount) + " صفًا مكررًا (" + fmtAr(c.dupCount / c.rows.length * 100, 1) + "٪) سيُحذف في النسخة النظيفة." : "لا يوجد تكرار كامل في الصفوف.");
-  if (c.outliers.length) out.push("قيم شاذة: " + c.outliers.map(o => "«" + esc(o.col) + "» (" + fmtAr(o.count) + " قيمة خارج " + fmtEn(o.lo, 0) + " إلى " + fmtEn(o.hi, 0) + ")").join("، ") + " — وُسمت ولم تُحذف حتى لا تفقد بيانات حقيقية.");
+  if (c.outliers.length) out.push("قيم شاذة: " + c.outliers.map(o => "«" + esc(o.col) + "» (" + fmtAr(o.count) + " قيمة خارج " + fmtAr(o.lo) + " إلى " + fmtAr(o.hi) + ")").join("، ") + " — وُسمت ولم تُحذف حتى لا تفقد بيانات حقيقية.");
   out.push("بعد التنظيف: " + fmtAr(c.cleaned.length) + " صفًا، ونسبة الاكتمال " + fmtAr(100 - c.missingAfter / (c.cleaned.length * c.headers.length || 1) * 100, 1) + "٪" + (c.missingAfter ? " (المتبقي خلايا نصية فارغة لم تُملأ تلقائيًا)." : "."));
   $("#clean-summary").innerHTML = bullets(out);
 }
+function colsWord(n){ return n === 1 ? "عمود واحد" : n === 2 ? "عمودين" : fmtAr(n) + " أعمدة"; }
 function kpi(k, v, n){
   return '<div class="kpi"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div><div class="n">' + esc(n || "") + "</div></div>";
 }
@@ -891,7 +892,7 @@ function renderClean(){
     kpi("عدد الصفوف", fmtAr(c.rows.length), "قبل التنظيف"),
     '<div class="' + missClass + '"><div class="k">خلايا ناقصة</div><div class="v">' + fmtAr(c.missingBefore) + '</div><div class="n">بنسبة ' + fmtAr(100 - completeness, 1) + "٪ من كل الخلايا</div></div>",
     '<div class="' + dupClass + '"><div class="k">صفوف مكررة</div><div class="v">' + fmtAr(c.dupCount) + '</div><div class="n">' + (c.dupCount ? "ستُحذف من الملف النظيف" : "لا تكرار") + "</div></div>",
-    kpi("قيم شاذة", fmtAr(outlierTotal), c.outliers.length ? "في " + fmtAr(c.outliers.length) + " عمودًا (موسومة لا محذوفة)" : "لا توجد قيم شاذة")
+    kpi("قيم شاذة", fmtAr(outlierTotal), c.outliers.length ? "في " + colsWord(c.outliers.length) + " (موسومة لا محذوفة)" : "لا توجد قيم شاذة")
   ].join("");
 
   $("#clean-missing").innerHTML =
