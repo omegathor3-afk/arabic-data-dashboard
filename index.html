@@ -327,7 +327,11 @@ function parseCSV(text){
       }
       field += c; i++; continue;
     }
-    if (c === '"'){ inQ = true; i++; continue; }
+    if (c === '"'){
+      if (field === ""){ inQ = true; i++; continue; }
+      // علامة تنصيص في وسط الحقل تُقرأ كحرف عادي (ملفات غير منضبطة)
+      field += c; i++; continue;
+    }
     if (c === delim){ pushField(); i++; continue; }
     if (c === "\r"){ i++; continue; }
     if (c === "\n"){ pushRow(); i++; continue; }
@@ -513,7 +517,7 @@ function analyzeSales(headers, rows){
   const c = {
     date: findCol(headers, ["date","تاريخ","يوم","order date"]),
     product: findCol(headers, ["product","منتج","صنف","item","sku"]),
-    qty: findCol(headers, ["quantity","qty","كميه","كمية","عدد"]),
+    qty: findCol(headers, ["quantity","qty","units","unit","pieces","pcs","كميه","كمية","وحدات","عدد الوحدات","قطعه","قطعة","عدد"]),
     price: findCol(headers, ["unit price","price","سعر"]),
     revenue: findCol(headers, ["revenue","total","amount","اجمالي","ايراد","مبيعات","قيمه","قيمة"]),
     category: findCol(headers, ["category","فئه","فئة","تصنيف","نوع"]),
