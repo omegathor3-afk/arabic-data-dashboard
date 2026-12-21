@@ -397,7 +397,7 @@ function esc(s){
 /* هامش محور القيم: يُحسب من أطول رقم حتى لا يُقطع */
 function axisGutter(maxV){
   const label = fmtEn(maxV, maxV < 10 ? 1 : 0);
-  return Math.max(34, label.length * 6.6 + 14);
+  return Math.max(36, label.length * 6.6 + 20);
 }
 function niceMax(v){
   if (!isFinite(v) || v <= 0) return 1;
@@ -427,7 +427,7 @@ function lineChart(pts, opts){
   for (let t = 0; t <= ticks; t++){
     const v = maxV * t / ticks, yy = y(v);
     g += '<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W-R) + '" y2="' + yy.toFixed(1) + '" stroke="#eef3f2"/>';
-    g += '<text x="' + (L-8) + '" y="' + (yy+4).toFixed(1) + '" text-anchor="end" font-size="10" fill="#5d7370">' + esc(fmtEn(v, maxV < 10 ? 1 : 0)) + "</text>";
+    g += '<text x="' + (L-12) + '" y="' + (yy+4).toFixed(1) + '" text-anchor="end" font-size="10" fill="#5d7370">' + esc(fmtEn(v, maxV < 10 ? 1 : 0)) + "</text>";
   }
   let d = "", area = "";
   pts.forEach((p, i) => {
@@ -466,6 +466,31 @@ function hBar(items, opts){
     g += '<rect x="' + L + '" y="' + (yy + 7) + '" width="' + trackW.toFixed(1) + '" height="' + (rowH-16) + '" rx="5" fill="#f1f6f5"/>';
     g += '<rect x="' + (trackRight-w).toFixed(1) + '" y="' + (yy + 7) + '" width="' + w.toFixed(1) + '" height="' + (rowH-16) + '" rx="5" fill="' + col + '"><title>' + esc(it.k) + ": " + esc(fmtEn(it.v, opts.digits || 0)) + "</title></rect>";
     g += '<text x="' + (trackRight-w-8).toFixed(1) + '" y="' + (yy + rowH/2 + 4) + '" text-anchor="end" font-size="10.5" fill="#5d7370" direction="ltr">' + esc(fmtEn(it.v, opts.digits || 0)) + "</text>";
+  });
+  return svgWrap(W, H, g, 'aria-label="' + esc(opts.title || "أعمدة") + '"');
+}
+/* أعمدة رأسية (مقارنة خطوط) */
+function vBar(items, opts){
+  opts = opts || {};
+  const W = 470, H = 240, R = 10, T = 16, B = 44;
+  if (!items.length) return '<p class="hint">لا توجد بيانات كافية.</p>';
+  const maxV = niceMax(Math.max.apply(null, items.map(i => i.v)) || 1);
+  const L = axisGutter(maxV);
+  const iw = W - L - R, ih = H - T - B;
+  const bw = Math.min(64, (iw / items.length) * 0.6);
+  let g = "";
+  for (let t = 0; t <= 4; t++){
+    const v = maxV * t / 4, yy = T + ih - (v / maxV) * ih;
+    g += '<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W-R) + '" y2="' + yy.toFixed(1) + '" stroke="#eef3f2"/>';
+    g += '<text x="' + (L-10) + '" y="' + (yy+4).toFixed(1) + '" text-anchor="end" font-size="10" fill="#5d7370">' + esc(fmtEn(v, maxV < 10 ? 1 : 0)) + "</text>";
+  }
+  items.forEach((it, i) => {
+    const cx = L + (iw / items.length) * (i + 0.5);
+    const h = Math.max(2, (it.v / maxV) * ih);
+    const col = it.color || PALETTE[i % PALETTE.length];
+    g += '<rect x="' + (cx - bw/2).toFixed(1) + '" y="' + (T + ih - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5" fill="' + col + '"><title>' + esc(it.k) + ": " + esc(fmtEn(it.v, opts.digits || 0)) + "</title></rect>";
+    g += '<text x="' + cx.toFixed(1) + '" y="' + (T + ih - h - 8).toFixed(1) + '" text-anchor="middle" font-size="10.5" fill="#12211f" direction="ltr">' + esc(fmtEn(it.v, opts.digits || 0)) + "</text>";
+    g += '<text x="' + cx.toFixed(1) + '" y="' + (H-18) + '" text-anchor="middle" font-size="11" fill="#5d7370">' + esc(cut(it.k, 12)) + "</text>";
   });
   return svgWrap(W, H, g, 'aria-label="' + esc(opts.title || "أعمدة") + '"');
 }
