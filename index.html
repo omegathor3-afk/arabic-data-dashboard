@@ -115,7 +115,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:v
 
 <section class="card drop" id="drop">
   <h2>اسحب ملف CSV أو Excel هنا، أو اضغط للاختيار</h2>
-  <p>أول صف يجب أن يحتوي أسماء الأعمدة. يدعم الفاصلة والفاصلة المنقوطة والتاب، والأرقام العربية، وترميز UTF-8.</p>
+  <p>أول صف يجب أن يحتوي أسماء الأعمدة. يدعم الفاصلة والفاصلة المنقوطة والتاب، والأرقام العربية، وترميز UTF-8 أو Windows-1256.</p>
   <input type="file" id="file" accept=".csv,.txt,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
   <div class="samples">
     <button class="btn small" data-sample="sales">نموذج: مبيعات</button>
@@ -1104,13 +1104,13 @@ function showViews(which){
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.mode === which)));
   $("#empty").classList.add("hidden");
 }
-function loadText(text, name){
+function loadText(text, name, enc){
   let parsed;
   try { parsed = parseCSV(text); }
   catch (err){ notice("bad", "تعذّرت قراءة الملف: " + esc(err.message)); return; }
-  loadTable(parsed.headers, parsed.rows, name, parsed.delim);
+  loadTable(parsed.headers, parsed.rows, name, parsed.delim, enc);
 }
-function loadTable(headers, rows, name, delim){
+function loadTable(headers, rows, name, delim, enc){
   try {
     const t0 = performance.now();
     if (!headers.length || !rows.length){
@@ -1139,6 +1139,7 @@ function loadTable(headers, rows, name, delim){
     const kind = S.mode === "sales" ? "ملف مبيعات" : S.mode === "factory" ? "ملف إنتاج" : "ملف عام (عرض تنظيف)";
     const miss = S.clean.missingBefore;
     let html = "تم تحميل <b>" + esc(name) + "</b> — " + fmtAr(S.rows.length) + " صف و" + fmtAr(S.headers.length) + " عمودًا، وتم التعرف عليه كـ<b>" + kind + "</b>.";
+    if (enc && enc !== "UTF-8") html += " ترميز الملف: <b>" + esc(enc) + "</b>.";
     if (miss || S.clean.dupCount) html += " يوجد " + fmtAr(miss) + " خلية ناقصة و" + fmtAr(S.clean.dupCount) + " صفًا مكررًا؛ راجع تبويب «تنظيف البيانات».";
     html += " <span style='opacity:.7'>(زمن المعالجة: " + fmtAr(dt) + " مللي ثانية)</span>";
     notice("ok", html);
@@ -1154,6 +1155,15 @@ function renderAll(){
   if (S.mode === "factory") renderFactory(); else renderSales();
   renderClean();
   showViews(S.mode);
+}
+/* Excel على ويندوز عربى يحفظ CSV بترميز Windows-1256 وليس UTF-8.
+   نجرّب UTF-8 بشكل صارم أولًا، ولو فشل نرجع إلى Windows-1256. */
+function decodeText(u8){
+  try { return {text: new TextDecoder("utf-8", {fatal: true}).decode(u8), enc: "UTF-8"}; }
+  catch (e1){
+    try { return {text: new TextDecoder("windows-1256").decode(u8), enc: "Windows-1256"}; }
+    catch (e2){ return {text: new TextDecoder("utf-8").decode(u8), enc: "UTF-8"}; }
+  }
 }
 function readFile(file){
   $("#loading").classList.remove("hidden");
@@ -1175,9 +1185,13 @@ function readFile(file){
     return;
   }
   const fr = new FileReader();
-  fr.onload = () => { $("#loading").classList.add("hidden"); loadText(String(fr.result), file.name); };
+  fr.onload = () => {
+    $("#loading").classList.add("hidden");
+    const dec = decodeText(new Uint8Array(fr.result));
+    loadText(dec.text, file.name, dec.enc);
+  };
   fr.onerror = () => { $("#loading").classList.add("hidden"); notice("bad", "تعذّرت قراءة الملف من الجهاز."); };
-  fr.readAsText(file, "utf-8");
+  fr.readAsArrayBuffer(file);
 }
 
 /* ---------- الأحداث ---------- */

@@ -18,7 +18,7 @@
 - أول صف = أسماء الأعمدة.
 - الفاصل: فاصلة `,` أو فاصلة منقوطة `;` أو تاب (يُكتشف تلقائيًا).
 - الأرقام العربية-الهندية (٠١٢٣) مدعومة، وكذلك الفاصلة العربية `٬` والعشرية `٫`.
-- ترميز UTF-8 (مع أو بدون BOM).
+- الترميز: UTF-8 (مع أو بدون BOM) أو Windows-1256 — يُكتشف تلقائيًا، وهو الترميز الذي يحفظ به Excel العربي على ويندوز.
 
 ### أعمدة متوقعة
 
@@ -32,7 +32,7 @@
 
 ## ملفات النماذج
 
-`samples/sales.csv` · `samples/sales.xlsx` · `samples/factory.csv` · `samples/messy.csv` · `samples/tricky.csv` — بيانات صناعية بالكامل، بلا أي أسماء أو بيانات شخصية.
+`samples/sales.csv` · `samples/sales.xlsx` · `samples/sales-1256.csv` · `samples/sales-bom.csv` · `samples/factory.csv` · `samples/messy.csv` · `samples/tricky.csv` — بيانات صناعية بالكامل، بلا أي أسماء أو بيانات شخصية.
 
 ## التقنيات
 
