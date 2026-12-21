@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة تحليل البيانات — تقارير فورية من ملف CSV</title>
+<meta name="description" content="لوحة تحليل بيانات عربية تعمل بلا إنترنت: مبيعات، إنتاج مصنع، وتنظيف بيانات، من ملف CSV يرفعه المستخدم.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Crect x='14' y='34' width='8' height='16' rx='2' fill='%23fff'/%3E%3Crect x='28' y='24' width='8' height='26' rx='2' fill='%23fff'/%3E%3Crect x='42' y='16' width='8' height='34' rx='2' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --ink:#12211f; --muted:#5d7370; --line:#e2e8e6;
+  --brand:#0f766e; --brand-soft:#e6f4f1; --warn:#b45309; --warn-soft:#fdf3e3;
+  --bad:#b91c1c; --bad-soft:#fdecec; --ok:#15803d; --ok-soft:#e9f6ee;
+  --radius:14px; --shadow:0 1px 2px rgba(16,40,36,.06),0 8px 24px rgba(16,40,36,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Segoe UI","Noto Naskh Arabic","Tahoma",system-ui,-apple-system,sans-serif;
+  font-size:16px; line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--brand);display:grid;place-items:center;flex:0 0 auto}
+.logo svg{width:26px;height:26px}
+h1{font-size:1.45rem;margin:0;font-weight:700;letter-spacing:0}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.95rem}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 22px}
+.badge{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.82rem;color:var(--muted)}
+.badge b{color:var(--brand);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.drop{padding:26px;text-align:center;border:2px dashed #c8d6d2;background:#fbfdfc;transition:.15s;cursor:pointer}
+.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+.drop h2{margin:0 0 6px;font-size:1.05rem}
+.drop p{margin:0;color:var(--muted);font-size:.9rem}
+.btn{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:9px 16px;font:inherit;font-size:.9rem;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#0b5f59;color:#fff}
+.btn.small{padding:6px 12px;font-size:.82rem}
+.samples{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.tabs{display:flex;gap:6px;margin:22px 0 0;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tab{appearance:none;background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 16px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.tab[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.panel{padding:22px 0 0}
+.hidden{display:none!important}
+.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;justify-content:space-between;margin-bottom:18px}
+.bar h2{margin:0;font-size:1.1rem}
+.bar .meta{color:var(--muted);font-size:.85rem}
+.filters{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.78rem;color:var(--muted)}
+.field input,.field select{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit;font-size:.88rem;background:#fff;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.kpi{padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.kpi .k{font-size:.82rem;color:var(--muted);margin-bottom:4px}
+.kpi .v{font-size:1.5rem;font-weight:700;letter-spacing:0;line-height:1.3}
+.kpi .n{font-size:.78rem;color:var(--muted);margin-top:2px}
+.kpi.alert{border-color:#f3c9c9;background:var(--bad-soft)}
+.kpi.warn{border-color:#f0dcb8;background:var(--warn-soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.chart{padding:18px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.chart h3{margin:0 0 4px;font-size:.98rem}
+.chart .hint{color:var(--muted);font-size:.8rem;margin:0 0 12px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}
+th{background:#f7faf9;color:var(--muted);font-weight:600;font-size:.82rem;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:left;direction:ltr;font-family:ui-monospace,"Segoe UI Mono",Consolas,monospace;font-size:.86rem}
+tbody tr:hover{background:#fafcfb}
+.tablewrap{overflow:auto;border-radius:12px}
+.tablecard{padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.tablecard .th{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+.tablecard .th h3{margin:0;font-size:.98rem}
+.summary{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 20px;margin-bottom:18px}
+.summary h3{margin:0 0 8px;font-size:.98rem}
+.summary ul{margin:0;padding:0 18px 0 0;color:#243a37;font-size:.92rem}
+.summary li{margin:4px 0}
+.msg{padding:12px 16px;border-radius:10px;font-size:.9rem;margin-bottom:16px;border:1px solid}
+.msg.ok{background:var(--ok-soft);border-color:#c9e7d3;color:#14532d}
+.msg.warn{background:var(--warn-soft);border-color:#f0dcb8;color:#7c4a06}
+.msg.bad{background:var(--bad-soft);border-color:#f3c9c9;color:#7f1d1d}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.82rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.spin{width:16px;height:16px;border:2px solid #cfe0dc;border-top-color:var(--brand);border-radius:50%;display:inline-block;animation:sp .7s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media print{body{background:#fff}.drop,.tabs,.filters,.samples,footer{display:none}.card,.kpi,.chart,.tablecard{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+  </div>
+  <div>
+    <h1>لوحة تحليل البيانات</h1>
+    <p class="sub">ارفع ملف CSV واحصل على تقرير فوري: مبيعات، إنتاج مصنع، أو تنظيف بيانات.</p>
+  </div>
+</header>
+
+<div class="badges">
+  <span class="badge">يعمل <b>بلا إنترنت</b> بعد التحميل</span>
+  <span class="badge">بياناتك <b>لا تُرسل لأي سيرفر</b></span>
+  <span class="badge">عربي <b>RTL</b> بالكامل</span>
+  <span class="badge">بدون مكتبات خارجية</span>
+</div>
+
+<section class="card drop" id="drop">
+  <h2>اسحب ملف CSV هنا أو اضغط للاختيار</h2>
+  <p>أول صف يجب أن يحتوي أسماء الأعمدة. يدعم الفاصلة والفاصلة المنقوطة والتاب، والأرقام العربية، وترميز UTF-8.</p>
+  <input type="file" id="file" accept=".csv,.txt,text/csv" class="hidden">
+  <div class="samples">
+    <button class="btn small" data-sample="sales">نموذج: مبيعات</button>
+    <button class="btn small" data-sample="factory">نموذج: إنتاج مصنع</button>
+    <button class="btn small" data-sample="messy">نموذج: بيانات تحتاج تنظيفًا</button>
+  </div>
+</section>
+
+<div id="notice"></div>
+
+<nav class="tabs" role="tablist" id="tabs" aria-label="نوع التحليل">
+  <button class="tab" role="tab" data-mode="sales" aria-selected="true" disabled>تحليل المبيعات</button>
+  <button class="tab" role="tab" data-mode="factory" aria-selected="false" disabled>بيانات المصنع</button>
+  <button class="tab" role="tab" data-mode="clean" aria-selected="false" disabled>تنظيف البيانات</button>
+</nav>
+
+<section class="panel" id="panel">
+  <div id="loading" class="hidden"><span class="spin"></span> جارٍ قراءة الملف…</div>
+
+  <div id="view-sales" class="hidden">
+    <div class="bar">
+      <div>
+        <h2>تقرير المبيعات</h2>
+        <div class="meta" id="sales-meta"></div>
+      </div>
+      <div class="filters">
+        <div class="field"><label for="sales-from">من تاريخ</label><input type="date" id="sales-from"></div>
+        <div class="field"><label for="sales-to">إلى تاريخ</label><input type="date" id="sales-to"></div>
+        <button class="btn small" id="sales-reset">إلغاء الفلتر</button>
+      </div>
+    </div>
+    <div class="summary" id="sales-summary"></div>
+    <div class="kpis" id="sales-kpis"></div>
+    <div class="grid2" style="margin-bottom:16px">
+      <div class="chart"><h3>اتجاه الإيراد</h3><p class="hint">إجمالي الإيراد لكل فترة زمنية</p><div id="sales-trend"></div></div>
+      <div class="chart"><h3>أعلى المنتجات</h3><p class="hint">حسب الإيراد</p><div id="sales-top"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="tablecard"><div class="th"><h3>تفصيل المنتجات</h3><span class="meta" id="sales-prodcount"></span></div><div class="tablewrap"><table id="sales-products"></table></div></div>
+      <div class="tablecard"><div class="th"><h3>الأداء حسب المنطقة</h3></div><div class="tablewrap"><table id="sales-regions"></table></div></div>
+    </div>
+  </div>
+
+  <div id="view-factory" class="hidden">
+    <div class="bar">
+      <div>
+        <h2>تقرير الإنتاج والتوقفات</h2>
+        <div class="meta" id="factory-meta"></div>
+      </div>
+      <div class="filters">
+        <div class="field"><label for="factory-from">من تاريخ</label><input type="date" id="factory-from"></div>
+        <div class="field"><label for="factory-to">إلى تاريخ</label><input type="date" id="factory-to"></div>
+        <button class="btn small" id="factory-reset">إلغاء الفلتر</button>
+      </div>
+    </div>
+    <div class="summary" id="factory-summary"></div>
+    <div class="kpis" id="factory-kpis"></div>
+    <div class="grid2" style="margin-bottom:16px">
+      <div class="chart"><h3>مقارنة خطوط الإنتاج</h3><p class="hint">الوحدات المنتجة لكل خط</p><div id="factory-lines"></div></div>
+      <div class="chart"><h3>اتجاه الإنتاج</h3><p class="hint">إجمالي الوحدات لكل فترة</p><div id="factory-trend"></div></div>
+    </div>
+    <div class="tablecard"><div class="th"><h3>تفصيل الخطوط: إنتاج، توقفات، عيوب</h3></div><div class="tablewrap"><table id="factory-table"></table></div></div>
+  </div>
+
+  <div id="view-clean" class="hidden">
+    <div class="bar">
+      <div>
+        <h2>تقرير تنظيف البيانات</h2>
+        <div class="meta" id="clean-meta"></div>
+      </div>
+      <div class="filters">
+        <button class="btn small primary" id="clean-download">تنزيل الملف المنظف (CSV)</button>
+        <button class="btn small" id="clean-report">تنزيل تقرير التنظيف (CSV)</button>
+      </div>
+    </div>
+    <div class="summary" id="clean-summary"></div>
+    <div class="kpis" id="clean-kpis"></div>
+    <div class="grid2" style="margin-bottom:16px">
+      <div class="tablecard"><div class="th"><h3>القيم الناقصة في كل عمود</h3></div><div class="tablewrap"><table id="clean-missing"></table></div></div>
+      <div class="tablecard"><div class="th"><h3>قبل وبعد التنظيف</h3></div><div class="tablewrap"><table id="clean-before"></table></div></div>
+    </div>
+    <div class="tablecard"><div class="th"><h3>عيّنة من البيانات بعد التنظيف</h3><span class="meta">أول ١٠ صفوف</span></div><div class="tablewrap"><table id="clean-preview"></table></div></div>
+  </div>
+
+  <div id="empty" class="card" style="padding:28px;text-align:center;color:#5d7370">
+    لم يُحمَّل ملف بعد. اختر ملف CSV أو جرّب أحد النماذج بالأعلى.
+  </div>
+</section>
+
+<footer>
+  <span>كل العمليات تجري داخل متصفحك؛ لا يتم إرسال أي بيانات إلى أي جهة.</span>
+  <span id="foot-stamp"></span>
+</footer>
+</div>
+<script>
+"use strict";
+/* ============================================================
+   لوحة تحليل البيانات — محرك واحد لثلاث حالات، بلا مكتبات.
+   ============================================================ */
+
+/* ---------- أدوات الأرقام العربية واللاتينية ---------- */
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+function toLatinDigits(s){
+  return String(s)
+    .replace(/[٠-٩]/g, d => String(AR_DIGITS.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+}
+function toArabicDigits(s){
+  return String(s).replace(/[0-9]/g, d => AR_DIGITS[+d]);
+}
+/* النص العربي: أرقام عربية-هندية وفاصل آلاف عربي */
+function fmtAr(n, digits){
+  if (n === null || n === undefined || !isFinite(n)) return "—";
+  const d = digits === undefined ? 0 : digits;
+  let s = Math.abs(n).toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
+  s = s.replace(/,/g, "٬").replace(/\./g, "٫");
+  return (n < 0 ? "−" : "") + toArabicDigits(s);
+}
+/* الجداول والرسوم: أرقام لاتينية */
+function fmtEn(n, digits){
+  if (n === null || n === undefined || !isFinite(n)) return "—";
+  const d = digits === undefined ? 0 : digits;
+  return (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+function num(v){
+  if (v === null || v === undefined) return NaN;
+  if (typeof v === "number") return v;
+  let s = toLatinDigits(String(v)).trim();
+  if (!s) return NaN;
+  s = s.replace(/[\u066B]/g, ".").replace(/[\u066C\u060C,\s\u00A0]/g, "");
+  s = s.replace(/[٪%]/g, "");
+  s = s.replace(/[()]/g, m => (m === "(" ? "-" : ""));
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+function isBlank(v){ return v === null || v === undefined || String(v).trim() === ""; }
+
+/* ---------- التواريخ ---------- */
+const AR_MONTHS = {يناير:0,فبراير:1,مارس:2,ابريل:3,أبريل:3,مايو:4,يونيو:5,يوليو:6,اغسطس:7,أغسطس:7,سبتمبر:8,اكتوبر:9,أكتوبر:9,نوفمبر:10,ديسمبر:11};
+function parseDate(v){
+  if (isBlank(v)) return null;
+  let s = toLatinDigits(String(v)).trim();
+  s = s.replace(/[،]/g, " ");
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (m) return new Date(Date.UTC(+m[1], +m[2]-1, +m[3]));
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+  if (m){
+    let a = +m[1], b = +m[2];
+    // لو الأول أكبر من ١٢ فهو يوم، وإلا نفترض يوم/شهر
+    const day = a > 12 ? a : a, mon = a > 12 ? b : b;
+    return new Date(Date.UTC(+m[3], mon-1, day));
+  }
+  m = s.match(/^(\d{1,2})\s+([^\s\d]+)\s+(\d{4})/);
+  if (m && AR_MONTHS[m[2]] !== undefined) return new Date(Date.UTC(+m[3], AR_MONTHS[m[2]], +m[1]));
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+}
+function ymd(d){
+  const p = n => String(n).padStart(2, "0");
+  return d.getUTCFullYear() + "-" + p(d.getUTCMonth()+1) + "-" + p(d.getUTCDate());
+}
+function fmtDateAr(d){
+  if (!d) return "—";
+  const months = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  return toArabicDigits(d.getUTCDate()) + " " + months[d.getUTCMonth()] + " " + toArabicDigits(d.getUTCFullYear());
+}
+function daysBetween(a, b){ return Math.round((b - a) / 86400000); }
+
+/* ---------- قراءة CSV ---------- */
+function detectDelimiter(text){
+  const firstLines = text.split(/\r?\n/).filter(l => l.trim() !== "").slice(0, 8).join("\n");
+  const cands = [",", ";", "\t", "|"];
+  let best = ",", bestScore = -1;
+  for (const c of cands){
+    const counts = firstLines.split(/\r?\n/).map(l => countOutsideQuotes(l, c));
+    if (!counts.length) continue;
+    const first = counts[0];
+    if (first === 0) continue;
+    const consistent = counts.filter(x => x === first).length / counts.length;
+    const score = first * 2 + consistent;
+    if (score > bestScore){ bestScore = score; best = c; }
+  }
+  return best;
+}
+function countOutsideQuotes(line, ch){
+  let n = 0, q = false;
+  for (let i = 0; i < line.length; i++){
+    const c = line[i];
+    if (c === '"'){ if (q && line[i+1] === '"'){ i++; } else q = !q; }
+    else if (c === ch && !q) n++;
+  }
+  return n;
+}
+function parseCSV(text){
+  text = String(text).replace(/^\uFEFF/, "");
+  const delim = detectDelimiter(text);
+  const rows = [];
+  let row = [], field = "", i = 0, inQ = false;
+  const pushField = () => { row.push(field); field = ""; };
+  const pushRow = () => { pushField(); rows.push(row); row = []; };
+  while (i < text.length){
+    const c = text[i];
+    if (inQ){
+      if (c === '"'){
+        if (text[i+1] === '"'){ field += '"'; i += 2; continue; }
+        inQ = false; i++; continue;
+      }
+      field += c; i++; continue;
+    }
+    if (c === '"'){ inQ = true; i++; continue; }
+    if (c === delim){ pushField(); i++; continue; }
+    if (c === "\r"){ i++; continue; }
+    if (c === "\n"){ pushRow(); i++; continue; }
+    field += c; i++;
+  }
+  if (field !== "" || row.length) pushRow();
+  const clean = rows.filter(r => r.some(v => String(v).trim() !== ""));
+  if (!clean.length) return {headers:[], rows:[], delim};
+  const headers = clean[0].map((h, idx) => {
+    const t = String(h).trim().replace(/\s+/g, " ");
+    return t === "" ? "عمود " + toArabicDigits(idx+1) : t;
+  });
+  const body = clean.slice(1).map(r => {
+    const o = {};
+    headers.forEach((h, idx) => { o[h] = r[idx] === undefined ? "" : String(r[idx]).trim(); });
+    return o;
+  });
+  return {headers, rows: body, delim};
+}
+
+/* ---------- التعرف على نوع الأعمدة ---------- */
+function norm(s){
+  return String(s || "").toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function findCol(headers, keys){
+  const n = headers.map(norm);
+  for (const k of keys){
+    const kk = norm(k);
+    const exact = n.findIndex(h => h === kk);
+    if (exact !== -1) return headers[exact];
+  }
+  for (const k of keys){
+    const kk = norm(k);
+    const idx = n.findIndex(h => h.includes(kk) || (h.length > 2 && kk.includes(h)));
+    if (idx !== -1) return headers[idx];
+  }
+  return null;
+}
+function isNumCol(rows, h){
+  const vals = rows.map(r => r[h]).filter(v => !isBlank(v));
+  if (!vals.length) return false;
+  const ok = vals.filter(v => !isNaN(num(v))).length;
+  return ok / vals.length >= 0.7;
+}
+function isDateCol(rows, h){
+  const vals = rows.map(r => r[h]).filter(v => !isBlank(v));
+  if (!vals.length) return false;
+  const ok = vals.filter(v => parseDate(v)).length;
+  return ok / vals.length >= 0.7;
+}
+
+/* ---------- رسوم SVG بسيطة (بلا مكتبات) ---------- */
+const PALETTE = ["#0f766e","#0ea5a4","#f59e0b","#6366f1","#ec4899","#84cc16","#f97316","#06b6d4"];
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function niceMax(v){
+  if (!isFinite(v) || v <= 0) return 1;
+  const exp = Math.floor(Math.log10(v));
+  const base = Math.pow(10, exp);
+  const m = v / base;
+  const step = m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10;
+  return step * base;
+}
+function svgWrap(w, h, inner, extra){
+  return '<svg viewBox="0 0 ' + w + " " + h + '" role="img" ' + (extra || "") +
+    ' preserveAspectRatio="xMidYMid meet" font-family="Segoe UI,Tahoma,sans-serif">' + inner + "</svg>";
+}
+/* خط زمني */
+function lineChart(pts, opts){
+  opts = opts || {};
+  const W = 470, H = 240, L = 72, R = 10, T = 14, B = 38;
+  const iw = W - L - R, ih = H - T - B;
+  if (!pts.length) return '<p class="hint">لا توجد بيانات في النطاق المحدد.</p>';
+  const maxV = niceMax(Math.max.apply(null, pts.map(p => p.v)) || 1);
+  const minX = 0, maxX = Math.max(1, pts.length - 1);
+  const x = i => L + (maxX === minX ? iw/2 : (i - minX) / (maxX - minX) * iw);
+  const y = v => T + ih - (v / maxV) * ih;
+  let g = "";
+  const ticks = 4;
+  for (let t = 0; t <= ticks; t++){
+    const v = maxV * t / ticks, yy = y(v);
+    g += '<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W-R) + '" y2="' + yy.toFixed(1) + '" stroke="#eef3f2"/>';
+    g += '<text x="' + (L-8) + '" y="' + (yy+4).toFixed(1) + '" text-anchor="end" font-size="10" fill="#5d7370">' + esc(fmtEn(v, maxV < 10 ? 1 : 0)) + "</text>";
+  }
+  let d = "", area = "";
+  pts.forEach((p, i) => {
+    const px = x(i).toFixed(1), py = y(p.v).toFixed(1);
+    d += (i ? "L" : "M") + px + " " + py + " ";
+  });
+  area = d + "L" + x(pts.length-1).toFixed(1) + " " + (T+ih) + " L" + x(0).toFixed(1) + " " + (T+ih) + " Z";
+  g += '<path d="' + area + '" fill="' + (opts.color || "#0f766e") + '" opacity="0.10"/>';
+  g += '<path d="' + d + '" fill="none" stroke="' + (opts.color || "#0f766e") + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  const every = Math.ceil(pts.length / 7);
+  pts.forEach((p, i) => {
+    g += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="2.6" fill="#fff" stroke="' + (opts.color || "#0f766e") + '" stroke-width="1.8"><title>' + esc(p.k) + ": " + esc(fmtEn(p.v, 0)) + "</title></circle>";
+    if (i % every === 0 || i === pts.length - 1){
+      g += '<text x="' + x(i).toFixed(1) + '" y="' + (H-16) + '" text-anchor="middle" font-size="10" fill="#5d7370">' + esc(p.k) + "</text>";
+    }
+  });
+  return svgWrap(W, H, g, 'aria-label="' + esc(opts.title || "اتجاه زمني") + '"');
+}
+/* أعمدة أفقية (أعلى المنتجات) */
+function hBar(items, opts){
+  opts = opts || {};
+  const n = items.length;
+  const W = 470, rowH = 34, T = 6, L = 132, R = 62;
+  const H = Math.max(80, n * rowH + T * 2);
+  if (!n) return '<p class="hint">لا توجد بيانات كافية.</p>';
+  const maxV = Math.max.apply(null, items.map(i => i.v)) || 1;
+  let g = "";
+  items.forEach((it, i) => {
+    const yy = T + i * rowH;
+    const w = Math.max(2, (it.v / maxV) * (W - L - R));
+    const col = it.color || PALETTE[i % PALETTE.length];
+    g += '<text x="' + (W-6) + '" y="' + (yy + rowH/2 + 4) + '" text-anchor="end" font-size="11.5" fill="#12211f">' + esc(cut(it.k, 22)) + "</text>";
+    g += '<rect x="' + (W-6-L) + '" y="' + (yy + 7) + '" width="' + (W-L-R) + '" height="' + (rowH-16) + '" rx="5" fill="#f1f6f5"/>';
+    g += '<rect x="' + (W-6-L-w) + '" y="' + (yy + 7) + '" width="' + w.toFixed(1) + '" height="' + (rowH-16) + '" rx="5" fill="' + col + '"><title>' + esc(it.k) + ": " + esc(fmtEn(it.v, opts.digits || 0)) + "</title></rect>";
+    g += '<text x="' + (W-6-L-w-8).toFixed(1) + '" y="' + (yy + rowH/2 + 4) + '" text-anchor="end" font-size="10.5" fill="#5d7370" direction="ltr">' + esc(fmtEn(it.v, opts.digits || 0)) + "</text>";
+  });
+  return svgWrap(W, H, g, 'aria-label="' + esc(opts.title || "أعمدة") + '"');
+}
+/* أعمدة رأسية (مقارنة خطوط) */
+function vBar(items, opts){
+  opts = opts || {};
+  const W = 470, H = 240, L = 68, R = 10, T = 14, B = 44;
+  const iw = W - L - R, ih = H - T - B;
+  if (!items.length) return '<p class="hint">لا توجد بيانات كافية.</p>';
+  const maxV = niceMax(Math.max.apply(null, items.map(i => i.v)) || 1);
+  const bw = Math.min(64, (iw / items.length) * 0.6);
+  let g = "";
+  for (let t = 0; t <= 4; t++){
+    const v = maxV * t / 4, yy = T + ih - (v / maxV) * ih;
+    g += '<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W-R) + '" y2="' + yy.toFixed(1) + '" stroke="#eef3f2"/>';
+    g += '<text x="' + (L-8) + '" y="' + (yy+4).toFixed(1) + '" text-anchor="end" font-size="10" fill="#5d7370">' + esc(fmtEn(v, maxV < 10 ? 1 : 0)) + "</text>";
+  }
+  items.forEach((it, i) => {
+    const cx = L + (iw / items.length) * (i + 0.5);
+    const h = Math.max(2, (it.v / maxV) * ih);
+    const col = it.color || PALETTE[i % PALETTE.length];
+    g += '<rect x="' + (cx - bw/2).toFixed(1) + '" y="' + (T + ih - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5" fill="' + col + '"><title>' + esc(it.k) + ": " + esc(fmtEn(it.v, opts.digits || 0)) + "</title></rect>";
+    g += '<text x="' + cx.toFixed(1) + '" y="' + (T + ih - h - 6).toFixed(1) + '" text-anchor="middle" font-size="10.5" fill="#12211f" direction="ltr">' + esc(fmtEn(it.v, opts.digits || 0)) + "</text>";
+    g += '<text x="' + cx.toFixed(1) + '" y="' + (H-18) + '" text-anchor="middle" font-size="11" fill="#5d7370">' + esc(cut(it.k, 12)) + "</text>";
+  });
+  return svgWrap(W, H, g, 'aria-label="' + esc(opts.title || "أعمدة") + '"');
+}
+function cut(s, n){
+  s = String(s);
+  return s.length > n ? s.slice(0, n - 1) + "…" : s;
+}
+
+/* ---------- حالة التطبيق ---------- */
+const S = {
+  headers: [], rows: [], name: "", delim: ",",
+  mode: "sales", dates: null,
+  sales: null, factory: null, clean: null
+};
+const $ = sel => document.querySelector(sel);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+
+/* ---------- كشف نوع الملف ---------- */
+function detectMode(headers, rows){
+  const has = keys => !!findCol(headers, keys);
+  const salesKeys = ["revenue","total","amount","sales","price","product","order","qty","quantity","مبيعات","ايراد","اجمالي","منتج","طلب","سعر","كميه","كمية","فاتوره"];
+  const facKeys = ["production","downtime","defect","line","shift","planned","انتاج","توقف","عيب","خط","ورديه","مخطط","وحدات"];
+  const score = keys => keys.reduce((a, k) => a + (has([k]) ? 1 : 0), 0);
+  const s = score(salesKeys), f = score(facKeys);
+  if (f >= 3 && f > s) return "factory";
+  if (s >= 3) return "sales";
+  return "clean";
+}
+function dateRangeOf(rows, dateCol){
+  if (!dateCol) return null;
+  const ds = rows.map(r => parseDate(r[dateCol])).filter(Boolean).sort((a, b) => a - b);
+  return ds.length ? {min: ds[0], max: ds[ds.length - 1]} : null;
+}
+
+/* ---------- تحليل المبيعات ---------- */
+function analyzeSales(headers, rows){
+  const c = {
+    date: findCol(headers, ["date","تاريخ","يوم","order date"]),
+    product: findCol(headers, ["product","منتج","صنف","item","sku"]),
+    qty: findCol(headers, ["quantity","qty","كميه","كمية","عدد"]),
+    price: findCol(headers, ["unit price","price","سعر"]),
+    revenue: findCol(headers, ["revenue","total","amount","اجمالي","ايراد","مبيعات","قيمه","قيمة"]),
+    category: findCol(headers, ["category","فئه","فئة","تصنيف","نوع"]),
+    region: findCol(headers, ["region","city","governorate","منطقه","منطقة","مدينه","مدينة","محافظه","محافظة","فرع"])
+  };
+  if (!c.revenue && c.qty && c.price) c.revenueDerived = true;
+  const get = (r, k) => (k ? r[k] : "");
+  const recs = rows.map(r => {
+    let rev = c.revenue ? num(get(r, c.revenue)) : NaN;
+    if (isNaN(rev) && c.qty && c.price){
+      const q = num(get(r, c.qty)), p = num(get(r, c.price));
+      if (!isNaN(q) && !isNaN(p)) rev = q * p;
+    }
+    return {
+      date: c.date ? parseDate(get(r, c.date)) : null,
+      product: c.product ? (get(r, c.product) || "غير محدد") : "كل الأصناف",
+      qty: c.qty ? num(get(r, c.qty)) : NaN,
+      revenue: rev,
+      category: c.category ? (get(r, c.category) || "غير مصنف") : "",
+      region: c.region ? (get(r, c.region) || "غير محدد") : ""
+    };
+  });
+  const valid = recs.filter(r => !isNaN(r.revenue));
+  return {cols: c, recs, valid, range: dateRangeOf(rows, c.date)};
+}
+function groupSum(list, keyFn, valFn){
+  const m = new Map();
+  list.forEach(x => {
+    const k = keyFn(x);
+    if (k === null || k === undefined || k === "") return;
+    m.set(k, (m.get(k) || 0) + (valFn(x) || 0));
+  });
+  return m;
+}
+function salesFiltered(){
+  const from = $("#sales-from").value ? new Date($("#sales-from").value + "T00:00:00Z") : null;
+  const to = $("#sales-to").value ? new Date($("#sales-to").value + "T00:00:00Z") : null;
+  return S.sales.valid.filter(r => {
+    if (!r.date) return !from && !to ? true : false;
+    if (from && r.date < from) return false;
+    if (to && r.date > to) return false;
+    return true;
+  });
+}
+function renderSales(){
+  const a = S.sales, list = salesFiltered();
+  const total = list.reduce((s, r) => s + r.revenue, 0);
+  const orders = list.length;
+  const avg = orders ? total / orders : 0;
+  const products = groupSum(list, r => r.product, r => r.revenue);
+  const units = list.reduce((s, r) => s + (isNaN(r.qty) ? 0 : r.qty), 0);
+  const days = new Set(list.filter(r => r.date).map(r => ymd(r.date))).size;
+  const span = a.range ? fmtDateAr(a.range.min) + " ← " + fmtDateAr(a.range.max) : "لا يوجد عمود تاريخ";
+
+  $("#sales-meta").textContent = "الملف: " + S.name + " · " + fmtAr(list.length) + " صف داخل الفلتر من " + fmtAr(a.rows.length) + " · " + span;
+
+  $("#sales-kpis").innerHTML = [
+    kpi("إجمالي الإيراد", fmtAr(total, 0), "مجموع " + fmtAr(orders) + " عملية"),
+    kpi("عدد الطلبات", fmtAr(orders), days ? "على مدى " + fmtAr(days) + " يومًا" : "بعد الفلترة"),
+    kpi("متوسط قيمة الطلب", fmtAr(avg, 1), "الإيراد ÷ عدد الطلبات"),
+    kpi("الوحدات المباعة", units ? fmtAr(units, 0) : "—", products.size ? "عدد المنتجات: " + fmtAr(products.size) : "")
+  ].join("");
+
+  // اتجاه زمني
+  const trendBox = $("#sales-trend");
+  if (a.cols.date && list.some(r => r.date)){
+    const byDay = new Map();
+    list.forEach(r => { if (r.date) byDay.set(ymd(r.date), (byDay.get(ymd(r.date)) || 0) + r.revenue); });
+    const keys = Array.from(byDay.keys()).sort();
+    const useMonth = keys.length > 45;
+    const agg = new Map();
+    keys.forEach(k => {
+      const kk = useMonth ? k.slice(0, 7) : k;
+      agg.set(kk, (agg.get(kk) || 0) + byDay.get(k));
+    });
+    const pts = Array.from(agg.entries()).map(([k, v]) => ({k: shortPeriod(k, useMonth), v}));
+    trendBox.innerHTML = lineChart(pts, {title: "اتجاه الإيراد"});
+  } else {
+    trendBox.innerHTML = '<p class="hint">لا يوجد عمود تاريخ صالح في الملف، فالاتجاه الزمني غير متاح.</p>';
+  }
+
+  const topItems = Array.from(products.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8)
+    .map(([k, v]) => ({k, v}));
+  $("#sales-top").innerHTML = hBar(topItems, {title: "أعلى المنتجات"});
+
+  // جدول المنتجات
+  const qtyByProduct = groupSum(list, r => r.product, r => (isNaN(r.qty) ? 0 : r.qty));
+  const prodRows = Array.from(products.entries()).sort((a, b) => b[1] - a[1]);
+  $("#sales-prodcount").textContent = fmtAr(prodRows.length) + " منتجًا";
+  $("#sales-products").innerHTML =
+    "<thead><tr><th>المنتج</th><th class='num'>الإيراد</th><th class='num'>الوحدات</th><th class='num'>النسبة</th></tr></thead><tbody>" +
+    prodRows.map(([k, v]) => "<tr><td>" + esc(k) + "</td><td class='num'>" + fmtEn(v, 0) + "</td><td class='num'>" + (qtyByProduct.get(k) ? fmtEn(qtyByProduct.get(k), 0) : "—") + "</td><td class='num'>" + fmtEn(total ? (v / total * 100) : 0, 1) + "٪</td></tr>").join("") +
+    "</tbody>";
+
+  // المناطق
+  const regBox = document.querySelector("#view-sales .tablecard:last-child");
+  const regTable = $("#sales-regions");
+  if (a.cols.region){
+    const regs = Array.from(groupSum(list, r => r.region, r => r.revenue).entries()).sort((x, y) => y[1] - x[1]);
+    const regCount = groupSum(list, r => r.region, () => 1);
+    regTable.innerHTML = "<thead><tr><th>المنطقة</th><th class='num'>الإيراد</th><th class='num'>الطلبات</th></tr></thead><tbody>" +
+      regs.map(([k, v]) => "<tr><td>" + esc(k) + "</td><td class='num'>" + fmtEn(v, 0) + "</td><td class='num'>" + fmtEn(regCount.get(k) || 0) + "</td></tr>").join("") + "</tbody>";
+  } else {
+    const cats = Array.from(groupSum(list, r => r.category, r => r.revenue).entries()).sort((x, y) => y[1] - x[1]);
+    if (cats.length){
+      regTable.innerHTML = "<thead><tr><th>الفئة</th><th class='num'>الإيراد</th><th class='num'>النسبة</th></tr></thead><tbody>" +
+        cats.map(([k, v]) => "<tr><td>" + esc(k) + "</td><td class='num'>" + fmtEn(v, 0) + "</td><td class='num'>" + fmtEn(total ? v / total * 100 : 0, 1) + "٪</td></tr>").join("") + "</tbody>";
+    } else {
+      regTable.innerHTML = "<tbody><tr><td>لا يوجد عمود منطقة أو فئة في الملف.</td></tr></tbody>";
+    }
+  }
+  void regBox;
+  summarySales();
+}
+function shortPeriod(k, monthly){
+  // محاور الرسوم: أرقام لاتينية
+  if (monthly){
+    const [y, m] = k.split("-");
+    return m + "/" + y.slice(2);
+  }
+  const [, m, d] = k.split("-");
+  return d + "/" + m;
+}
+
+/* ---------- الملخص التنفيذي ---------- */
+function bullets(items){
+  return "<h3>ملخص تنفيذي</h3><ul>" + items.filter(Boolean).map(t => "<li>" + t + "</li>").join("") + "</ul>";
+}
+function summarySales(){
+  const a = S.sales, list = salesFiltered();
+  const total = list.reduce((s, r) => s + r.revenue, 0);
+  const products = Array.from(groupSum(list, r => r.product, r => r.revenue).entries()).sort((x, y) => y[1] - x[1]);
+  const regions = Array.from(groupSum(list, r => r.region || r.category, r => r.revenue).entries()).sort((x, y) => y[1] - x[1]);
+  const out = [];
+  out.push("إجمالي الإيراد " + fmtAr(total) + " من " + fmtAr(list.length) + " عملية، بمتوسط " + fmtAr(list.length ? total / list.length : 0, 1) + " للعملية الواحدة.");
+  if (products.length){
+    const p1 = products[0], share = total ? p1[1] / total * 100 : 0;
+    out.push("أعلى منتج هو «" + esc(p1[0]) + "» بـ" + fmtAr(p1[1]) + " أي " + fmtAr(share, 1) + "٪ من الإيراد" +
+      (products[1] ? "، يليه «" + esc(products[1][0]) + "» بـ" + fmtAr(products[1][1]) + "." : "."));
+    if (products.length >= 5){
+      const top5 = products.slice(0, 5).reduce((s, p) => s + p[1], 0);
+      out.push("أول خمسة منتجات تستحوذ على " + fmtAr(total ? top5 / total * 100 : 0, 1) + "٪ من الإيراد، والباقي موزع على " + fmtAr(products.length - 5) + " منتجًا.");
+    }
+  }
+  if (regions.length) out.push("أعلى منطقة/فئة هي «" + esc(regions[0][0]) + "» بـ" + fmtAr(regions[0][1]) + "، وأقلها «" + esc(regions[regions.length-1][0]) + "» بـ" + fmtAr(regions[regions.length-1][1]) + ".");
+  if (a.cols.date && list.length > 2){
+    const byMonth = new Map();
+    list.forEach(r => { if (r.date){ const k = ymd(r.date).slice(0, 7); byMonth.set(k, (byMonth.get(k) || 0) + r.revenue); } });
+    const keys = Array.from(byMonth.keys()).sort();
+    if (keys.length >= 2){
+      const kLast = keys[keys.length - 1], kPrev = keys[keys.length - 2];
+      const last = byMonth.get(kLast), prev = byMonth.get(kPrev);
+      const ch = prev ? (last - prev) / prev * 100 : 0;
+      const partial = (function(){
+        const maxD = a.range ? a.range.max : null;
+        if (!maxD) return false;
+        return maxD.getUTCDate() < 25;
+      })();
+      out.push("مقارنة الشهر الأخير (" + shortPeriod(kLast, true) + "): " + fmtAr(last) + " مقابل " + fmtAr(prev) + " في " + shortPeriod(kPrev, true) +
+        " — " + (ch >= 0 ? "نمو " : "تراجع ") + fmtAr(Math.abs(ch), 1) + "٪" + (partial ? " (الشهر الأخير غير مكتمل حتى " + fmtDateAr(a.range.max) + ")." : "."));
+    }
+  }
+  if (S.clean && (S.clean.missingBefore || S.clean.dupCount))
+    out.push("تنبيه على البيانات: " + fmtAr(S.clean.missingBefore) + " خلية ناقصة و" + fmtAr(S.clean.dupCount) + " صفًا مكررًا في الملف؛ راجع تبويب «تنظيف البيانات».");
+  $("#sales-summary").innerHTML = bullets(out);
+}
+function summaryFactory(){
+  const f = S.factory, list = factoryFiltered();
+  const sum = k => list.reduce((s, r) => s + (isNaN(r[k]) ? 0 : r[k]), 0);
+  const produced = sum("produced"), defects = sum("defects"), down = sum("downtime"), planned = sum("planned");
+  const downH = f.downtimeUnit === "ساعة" ? down : down / 60;
+  const lines = Array.from(new Set(list.map(r => r.line)));
+  const per = lines.map(line => {
+    const sub = list.filter(r => r.line === line);
+    const p = sub.reduce((s, r) => s + (isNaN(r.produced) ? 0 : r.produced), 0);
+    const d = sub.reduce((s, r) => s + (isNaN(r.downtime) ? 0 : r.downtime), 0);
+    const df = sub.reduce((s, r) => s + (isNaN(r.defects) ? 0 : r.defects), 0);
+    return {line, p, d: f.downtimeUnit === "ساعة" ? d : d / 60, rate: p ? df / p * 100 : NaN};
+  }).sort((a, b) => b.p - a.p);
+  const out = [];
+  out.push("إجمالي الإنتاج " + fmtAr(produced) + " وحدة" + (planned ? "، أي " + fmtAr(produced / planned * 100, 1) + "٪ من المستهدف (" + fmtAr(planned) + ")." : "."));
+  out.push("إجمالي التوقفات " + fmtAr(downH, 1) + " ساعة، ومعدل العيوب " + fmtAr(produced ? defects / produced * 100 : 0, 2) + "٪.");
+  if (per.length > 1){
+    out.push("أعلى خط إنتاجًا هو «" + esc(per[0].line) + "» بـ" + fmtAr(per[0].p) + " وحدة، وأقلها «" + esc(per[per.length-1].line) + "» بـ" + fmtAr(per[per.length-1].p) + " وحدة (فرق " + fmtAr(per[0].p - per[per.length-1].p) + " وحدة).");
+    const worst = per.slice().sort((a, b) => b.d - a.d)[0];
+    out.push("أطول توقف على «" + esc(worst.line) + "» بـ" + fmtAr(worst.d, 1) + " ساعة — أولوية للصيانة.");
+    const worstRate = per.filter(p => !isNaN(p.rate)).sort((a, b) => b.rate - a.rate)[0];
+    if (worstRate) out.push("أعلى معدل عيوب على «" + esc(worstRate.line) + "» بـ" + fmtAr(worstRate.rate, 2) + "٪" + (worstRate.rate > 6 ? " — أعلى من الحد المقبول (٦٪)." : "."));
+  }
+  if (S.clean && (S.clean.missingBefore || S.clean.dupCount))
+    out.push("تنبيه على البيانات: " + fmtAr(S.clean.missingBefore) + " خلية ناقصة و" + fmtAr(S.clean.dupCount) + " صفًا مكررًا.");
+  $("#factory-summary").innerHTML = bullets(out);
+}
+function summaryClean(){
+  const c = S.clean;
+  const totalCells = c.rows.length * c.headers.length || 1;
+  const worst = c.missing.slice().sort((a, b) => b.blanks - a.blanks).filter(m => m.blanks > 0).slice(0, 3);
+  const out = [];
+  out.push("الملف يحتوي " + fmtAr(c.rows.length) + " صفًا و" + fmtAr(c.headers.length) + " عمودًا، بنسبة اكتمال " + fmtAr(100 - c.missingBefore / totalCells * 100, 1) + "٪.");
+  if (worst.length) out.push("أكثر الأعمدة نقصًا: " + worst.map(m => "«" + esc(m.col) + "» (" + fmtAr(m.blanks) + " خلية، " + fmtAr(m.pct, 1) + "٪)").join("، ") + ".");
+  else out.push("لا توجد خلايا ناقصة.");
+  out.push(c.dupCount ? "يوجد " + fmtAr(c.dupCount) + " صفًا مكررًا (" + fmtAr(c.dupCount / c.rows.length * 100, 1) + "٪) سيُحذف في النسخة النظيفة." : "لا يوجد تكرار كامل في الصفوف.");
+  if (c.outliers.length) out.push("قيم شاذة: " + c.outliers.map(o => "«" + esc(o.col) + "» (" + fmtAr(o.count) + " قيمة خارج " + fmtEn(o.lo, 0) + " إلى " + fmtEn(o.hi, 0) + ")").join("، ") + " — وُسمت ولم تُحذف حتى لا تفقد بيانات حقيقية.");
+  out.push("بعد التنظيف: " + fmtAr(c.cleaned.length) + " صفًا، ونسبة الاكتمال " + fmtAr(100 - c.missingAfter / (c.cleaned.length * c.headers.length || 1) * 100, 1) + "٪" + (c.missingAfter ? " (المتبقي خلايا نصية فارغة لم تُملأ تلقائيًا)." : "."));
+  $("#clean-summary").innerHTML = bullets(out);
+}
+function kpi(k, v, n){
+  return '<div class="kpi"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div><div class="n">' + esc(n || "") + "</div></div>";
+}
+
+/* ---------- تحليل المصنع ---------- */
+function analyzeFactory(headers, rows){
+  const c = {
+    date: findCol(headers, ["date","تاريخ","يوم"]),
+    line: findCol(headers, ["line","production line","خط","خط الانتاج","خط الإنتاج","machine","ماكينه","ماكينة"]),
+    shift: findCol(headers, ["shift","ورديه","وردية"]),
+    produced: findCol(headers, ["production","produced","output","units produced","actual","انتاج","انتاج فعلي","وحدات","الوحدات المنتجه","الكمية المنتجة"]),
+    planned: findCol(headers, ["planned","target","plan","مخطط","المستهدف","هدف"]),
+    downtime: findCol(headers, ["downtime","stop","stoppage","توقف","التوقفات","دقائق توقف","ساعات توقف"]),
+    defects: findCol(headers, ["defects","defect","rejected","scrap","عيوب","العيوب","تالف","مرفوض"])
+  };
+  const get = (r, k) => (k ? r[k] : "");
+  const recs = rows.map(r => ({
+    date: c.date ? parseDate(get(r, c.date)) : null,
+    line: c.line ? (get(r, c.line) || "غير محدد") : "الخط الرئيسي",
+    shift: c.shift ? get(r, c.shift) : "",
+    produced: c.produced ? num(get(r, c.produced)) : NaN,
+    planned: c.planned ? num(get(r, c.planned)) : NaN,
+    downtime: c.downtime ? num(get(r, c.downtime)) : NaN,
+    defects: c.defects ? num(get(r, c.defects)) : NaN
+  }));
+  const downtimeUnit = (() => {
+    if (!c.downtime) return "دقيقة";
+    const h = norm(c.downtime);
+    return /ساع|hour|hr/.test(h) ? "ساعة" : "دقيقة";
+  })();
+  return {cols: c, recs, rows, downtimeUnit, range: dateRangeOf(rows, c.date)};
+}
+function factoryFiltered(){
+  const from = $("#factory-from").value ? new Date($("#factory-from").value + "T00:00:00Z") : null;
+  const to = $("#factory-to").value ? new Date($("#factory-to").value + "T00:00:00Z") : null;
+  return S.factory.recs.filter(r => {
+    if (!r.date) return !from && !to ? true : false;
+    if (from && r.date < from) return false;
+    if (to && r.date > to) return false;
+    return true;
+  });
+}
+function renderFactory(){
+  const f = S.factory, list = factoryFiltered();
+  const sum = k => list.reduce((s, r) => s + (isNaN(r[k]) ? 0 : r[k]), 0);
+  const produced = sum("produced"), defects = sum("defects"), down = sum("downtime"), planned = sum("planned");
+  const defectRate = produced ? defects / produced * 100 : NaN;
+  const oee = planned ? produced / planned * 100 : NaN;
+  const lines = Array.from(new Set(list.map(r => r.line)));
+  const downHours = f.downtimeUnit === "ساعة" ? down : down / 60;
+
+  $("#factory-meta").textContent = "الملف: " + S.name + " · " + fmtAr(list.length) + " سجل إنتاج · " +
+    (f.range ? fmtDateAr(f.range.min) + " ← " + fmtDateAr(f.range.max) : "بلا عمود تاريخ");
+
+  const downClass = downHours > 24 ? "kpi warn" : "kpi";
+  const defectClass = defectRate > 5 ? "kpi alert" : "kpi";
+  $("#factory-kpis").innerHTML = [
+    kpi("إجمالي الإنتاج", produced ? fmtAr(produced, 0) : "—", "وحدة منتجة"),
+    '<div class="' + downClass + '"><div class="k">إجمالي التوقفات</div><div class="v">' + fmtAr(downHours, 1) + ' ساعة</div><div class="n">' + fmtAr(down, 0) + " " + f.downtimeUnit + "</div></div>",
+    '<div class="' + defectClass + '"><div class="k">معدل العيوب</div><div class="v">' + (isNaN(defectRate) ? "—" : fmtAr(defectRate, 2) + "٪") + '</div><div class="n">' + fmtAr(defects, 0) + " قطعة معيبة</div></div>",
+    kpi("نسبة تحقيق المستهدف", isNaN(oee) ? "—" : fmtAr(oee, 1) + "٪", planned ? "المستهدف " + fmtAr(planned, 0) : "لا يوجد عمود مستهدف")
+  ].join("");
+
+  const byLineProd = groupSum(list, r => r.line, r => (isNaN(r.produced) ? 0 : r.produced));
+  $("#factory-lines").innerHTML = vBar(Array.from(byLineProd.entries()).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({k, v})), {title: "مقارنة خطوط الإنتاج"});
+
+  if (f.cols.date && list.some(r => r.date)){
+    const byDay = new Map();
+    list.forEach(r => { if (r.date) byDay.set(ymd(r.date), (byDay.get(ymd(r.date)) || 0) + (isNaN(r.produced) ? 0 : r.produced)); });
+    const keys = Array.from(byDay.keys()).sort();
+    const useMonth = keys.length > 45;
+    const agg = new Map();
+    keys.forEach(k => { const kk = useMonth ? k.slice(0, 7) : k; agg.set(kk, (agg.get(kk) || 0) + byDay.get(k)); });
+    $("#factory-trend").innerHTML = lineChart(Array.from(agg.entries()).map(([k, v]) => ({k: shortPeriod(k, useMonth), v})), {title: "اتجاه الإنتاج", color: "#6366f1"});
+  } else {
+    $("#factory-trend").innerHTML = '<p class="hint">لا يوجد عمود تاريخ صالح، فالاتجاه الزمني غير متاح.</p>';
+  }
+
+  const rowsOut = lines.map(line => {
+    const sub = list.filter(r => r.line === line);
+    const p = sub.reduce((s, r) => s + (isNaN(r.produced) ? 0 : r.produced), 0);
+    const d = sub.reduce((s, r) => s + (isNaN(r.downtime) ? 0 : r.downtime), 0);
+    const df = sub.reduce((s, r) => s + (isNaN(r.defects) ? 0 : r.defects), 0);
+    const pl = sub.reduce((s, r) => s + (isNaN(r.planned) ? 0 : r.planned), 0);
+    return {line, p, d: f.downtimeUnit === "ساعة" ? d : d / 60, df, pl, rate: p ? df / p * 100 : NaN, achieve: pl ? p / pl * 100 : NaN};
+  }).sort((a, b) => b.p - a.p);
+
+  const best = rowsOut.slice().sort((a, b) => (isNaN(a.rate) ? 99 : a.rate) - (isNaN(b.rate) ? 99 : b.rate))[0];
+  $("#factory-table").innerHTML =
+    "<thead><tr><th>خط الإنتاج</th><th class='num'>الإنتاج</th><th class='num'>ساعات التوقف</th><th class='num'>العيوب</th><th class='num'>معدل العيوب</th><th class='num'>تحقيق المستهدف</th><th>الحالة</th></tr></thead><tbody>" +
+    rowsOut.map(r => {
+      const rateTxt = isNaN(r.rate) ? "—" : fmtEn(r.rate, 2) + "٪";
+      const pill = isNaN(r.rate) ? '<span class="pill">—</span>' :
+        r.rate <= 3 ? '<span class="pill ok">جيد</span>' :
+        r.rate <= 6 ? '<span class="pill warn">يحتاج متابعة</span>' : '<span class="pill bad">مرتفع</span>';
+      return "<tr><td>" + esc(r.line) + "</td><td class='num'>" + fmtEn(r.p) + "</td><td class='num'>" + fmtEn(r.d, 1) + "</td><td class='num'>" + fmtEn(r.df) + "</td><td class='num'>" + rateTxt + "</td><td class='num'>" + (isNaN(r.achieve) ? "—" : fmtEn(r.achieve, 1) + "٪") + "</td><td>" + pill + "</td></tr>";
+    }).join("") + "</tbody>";
+  if (best && !isNaN(best.rate)) S.factory.bestLine = best.line;
+  summaryFactory();
+}
+
+/* ---------- تنظيف البيانات ---------- */
+function median(arr){
+  const a = arr.slice().sort((x, y) => x - y);
+  if (!a.length) return NaN;
+  const m = Math.floor(a.length / 2);
+  return a.length % 2 ? a[m] : (a[m-1] + a[m]) / 2;
+}
+function analyzeClean(headers, rows){
+  const numericCols = headers.filter(h => isNumCol(rows, h));
+  const dateCols = headers.filter(h => !numericCols.includes(h) && isDateCol(rows, h));
+  const missing = headers.map(h => {
+    const blanks = rows.filter(r => isBlank(r[h])).length;
+    return {col: h, blanks, pct: rows.length ? blanks / rows.length * 100 : 0};
+  });
+  const seen = new Set();
+  let dupCount = 0;
+  const uniqueRows = [];
+  rows.forEach(r => {
+    const key = headers.map(h => String(r[h]).trim()).join("\u0001");
+    if (seen.has(key)) { dupCount++; return; }
+    seen.add(key);
+    uniqueRows.push(r);
+  });
+  const outliers = numericCols.map(col => {
+    const vals = uniqueRows.map(r => num(r[col])).filter(v => !isNaN(v));
+    if (vals.length < 8) return {col, count: 0, lo: NaN, hi: NaN};
+    const s = vals.slice().sort((a, b) => a - b);
+    const q1 = s[Math.floor(s.length * 0.25)], q3 = s[Math.floor(s.length * 0.75)];
+    const iqr = q3 - q1;
+    const lo = q1 - 1.5 * iqr, hi = q3 + 1.5 * iqr;
+    const count = vals.filter(v => v < lo || v > hi).length;
+    return {col, count, lo, hi};
+  }).filter(o => o.count > 0);
+
+  // بناء النسخة النظيفة
+  const fills = {};
+  numericCols.forEach(col => {
+    const vals = uniqueRows.map(r => num(r[col])).filter(v => !isNaN(v));
+    fills[col] = median(vals);
+  });
+  const cleaned = uniqueRows.map(r => {
+    const o = {};
+    headers.forEach(h => {
+      let v = r[h] === undefined || r[h] === null ? "" : String(r[h]).trim().replace(/\s+/g, " ");
+      if (isBlank(v) && numericCols.includes(h) && !isNaN(fills[h])) v = String(fills[h]);
+      o[h] = v;
+    });
+    return o;
+  });
+  const missingBefore = missing.reduce((s, m) => s + m.blanks, 0);
+  const missingAfter = cleaned.reduce((s, r) => s + headers.filter(h => isBlank(r[h])).length, 0);
+  return {headers, rows, numericCols, dateCols, missing, dupCount, uniqueCount: uniqueRows.length, outliers, cleaned, fills, missingBefore, missingAfter};
+}
+function renderClean(){
+  const c = S.clean;
+  const totalCells = c.rows.length * c.headers.length || 1;
+  const completeness = (1 - c.missingBefore / totalCells) * 100;
+  const outlierTotal = c.outliers.reduce((s, o) => s + o.count, 0);
+  $("#clean-meta").textContent = "الملف: " + S.name + " · " + fmtAr(c.rows.length) + " صف · " + fmtAr(c.headers.length) + " عمودًا";
+
+  const dupClass = c.dupCount ? "kpi warn" : "kpi";
+  const missClass = c.missingBefore ? "kpi warn" : "kpi";
+  $("#clean-kpis").innerHTML = [
+    kpi("عدد الصفوف", fmtAr(c.rows.length), "قبل التنظيف"),
+    '<div class="' + missClass + '"><div class="k">خلايا ناقصة</div><div class="v">' + fmtAr(c.missingBefore) + '</div><div class="n">بنسبة ' + fmtAr(100 - completeness, 1) + "٪ من كل الخلايا</div></div>",
+    '<div class="' + dupClass + '"><div class="k">صفوف مكررة</div><div class="v">' + fmtAr(c.dupCount) + '</div><div class="n">' + (c.dupCount ? "ستُحذف من الملف النظيف" : "لا تكرار") + "</div></div>",
+    kpi("قيم شاذة", fmtAr(outlierTotal), c.outliers.length ? "في " + fmtAr(c.outliers.length) + " عمودًا (موسومة لا محذوفة)" : "لا توجد قيم شاذة")
+  ].join("");
+
+  $("#clean-missing").innerHTML =
+    "<thead><tr><th>العمود</th><th class='num'>ناقص</th><th class='num'>النسبة</th><th>الحالة</th></tr></thead><tbody>" +
+    c.missing.slice().sort((a, b) => b.blanks - a.blanks).map(m => {
+      const pill = m.blanks === 0 ? '<span class="pill ok">مكتمل</span>' :
+        m.pct < 10 ? '<span class="pill warn">نقص بسيط</span>' : '<span class="pill bad">نقص كبير</span>';
+      return "<tr><td>" + esc(m.col) + "</td><td class='num'>" + fmtEn(m.blanks) + "</td><td class='num'>" + fmtEn(m.pct, 1) + "٪</td><td>" + pill + "</td></tr>";
+    }).join("") +
+    (c.outliers.length ? "<tr><td colspan='4' style='background:#fbfdfc'><b>قيم شاذة:</b> " +
+      c.outliers.map(o => esc(o.col) + " (" + fmtEn(o.count) + ")").join(" · ") + "</td></tr>" : "") +
+    "</tbody>";
+
+  const beforeAfter = [
+    ["عدد الصفوف", c.rows.length, c.cleaned.length],
+    ["الصفوف المكررة", c.dupCount, 0],
+    ["الخلايا الناقصة", c.missingBefore, c.missingAfter],
+    ["نسبة الاكتمال", +(100 - c.missingBefore / totalCells * 100).toFixed(1), +(100 - c.missingAfter / (c.cleaned.length * c.headers.length || 1) * 100).toFixed(1)]
+  ];
+  $("#clean-before").innerHTML =
+    "<thead><tr><th>المؤشر</th><th class='num'>قبل</th><th class='num'>بعد</th><th class='num'>الفرق</th></tr></thead><tbody>" +
+    beforeAfter.map(([k, a, b]) => {
+      const d = b - a;
+      const txt = d === 0 ? "—" : (d > 0 ? "+" : "") + fmtEn(d, Math.abs(d) < 10 && d % 1 ? 1 : 0);
+      const col = d < 0 ? "color:#15803d" : d > 0 ? "color:#b45309" : "";
+      return "<tr><td>" + esc(k) + "</td><td class='num'>" + fmtEn(a, a % 1 ? 1 : 0) + "</td><td class='num'>" + fmtEn(b, b % 1 ? 1 : 0) + "</td><td class='num' style='" + col + "'>" + txt + "</td></tr>";
+    }).join("") + "</tbody>";
+
+  const prevCols = c.headers.slice(0, 8);
+  summaryClean();
+
+  $("#clean-preview").innerHTML =
+    "<thead><tr>" + prevCols.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
+    c.cleaned.slice(0, 10).map(r => "<tr>" + prevCols.map(h => {
+      const v = r[h];
+      const isNum = !isBlank(v) && !isNaN(num(v)) && /^[\d.,\u0660-\u0669\s-]+$/.test(String(v));
+      return isNum ? "<td class='num'>" + esc(toLatinDigits(String(v))) + "</td>" : "<td>" + esc(v === "" ? "—" : v) + "</td>";
+    }).join("") + "</tr>").join("") + "</tbody>";
+}
+function csvEscape(v){
+  const s = v === null || v === undefined ? "" : String(v);
+  return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function downloadCSV(filename, headers, rows){
+  const lines = [headers.map(csvEscape).join(",")];
+  rows.forEach(r => lines.push(headers.map(h => csvEscape(r[h])).join(",")));
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ---------- النماذج المدمجة (تعمل بلا إنترنت) ---------- */
+const SAMPLES = {"sales": {"name": "sales.csv", "text": "تاريخ,المنتج,الفئة,المنطقة,الكمية,سعر الوحدة,الإيراد\n2026-07-02,كيبورد عربي,ملحقات,أسيوط,4,600,2400\n2026-07-02,كيبورد عربي,ملحقات,الجيزة,2,600,1200\n2026-07-02,ماوس لاسلكي,ملحقات,القاهرة,3,350,1050\n2026-07-05,مكتب خشبي,أثاث,أسيوط,2,3900,7800\n2026-07-05,ماوس لاسلكي,ملحقات,القاهرة,3,350,1050\n2026-07-07,طابعة ليزر,طابعات,القاهرة,6,3200,19200\n2026-07-08,كيبورد عربي,ملحقات,المنصورة,5,600,3000\n2026-07-08,طابعة ليزر,طابعات,الإسكندرية,2,3200,6400\n2026-07-10,ماوس لاسلكي,ملحقات,المنصورة,4,350,1400\n2026-07-11,ماوس لاسلكي,ملحقات,المنصورة,5,350,1750\n2026-07-11,كيبورد عربي,ملحقات,الجيزة,3,600,1800\n2026-07-11,كيبورد عربي,ملحقات,الإسكندرية,6,600,3600\n2026-07-13,ماوس لاسلكي,ملحقات,القاهرة,5,350,1750\n2026-07-13,كيبورد عربي,ملحقات,الإسكندرية,2,600,1200\n2026-07-13,حاسوب محمول 14 بوصة,أجهزة,أسيوط,6,12000,72000\n2026-07-14,كيبورد عربي,ملحقات,القاهرة,1,600,600\n2026-07-15,شاشة 24 بوصة,شاشات,الإسكندرية,2,4800,9600\n2026-07-15,ماوس لاسلكي,ملحقات,المنصورة,6,350,2100\n2026-07-18,شاشة 24 بوصة,شاشات,أسيوط,1,4800,4800\n2026-07-18,ماوس لاسلكي,ملحقات,المنصورة,3,350,1050\n2026-07-19,ماوس لاسلكي,ملحقات,المنصورة,5,350,1750\n2026-07-21,طابعة ليزر,طابعات,المنصورة,5,3200,16000\n2026-07-22,كيبورد عربي,ملحقات,الجيزة,2,600,1200\n2026-07-22,كيبورد عربي,ملحقات,طنطا,1,600,600\n2026-07-22,كيبورد عربي,ملحقات,الجيزة,2,600,1200\n2026-07-23,طابعة ليزر,طابعات,طنطا,1,3200,3200\n2026-07-25,كرسي مكتب,أثاث,الجيزة,4,2500,10000\n2026-07-27,شاشة 24 بوصة,شاشات,الجيزة,4,4800,19200\n2026-07-27,ماوس لاسلكي,ملحقات,الإسكندرية,3,350,1050\n2026-07-27,كرسي مكتب,أثاث,أسيوط,4,2500,10000\n2026-08-01,مكتب خشبي,أثاث,الإسكندرية,1,3900,3900\n2026-08-03,شاشة 24 بوصة,شاشات,المنصورة,4,4800,19200\n2026-08-03,حاسوب محمول 14 بوصة,أجهزة,طنطا,5,12000,60000\n2026-08-05,كرسي مكتب,أثاث,الجيزة,2,2500,5000\n2026-08-05,مكتب خشبي,أثاث,طنطا,2,3900,7800\n2026-08-06,ماوس لاسلكي,ملحقات,الإسكندرية,5,350,1750\n2026-08-06,كرسي مكتب,أثاث,القاهرة,5,2500,12500\n2026-08-10,طابعة ليزر,طابعات,القاهرة,4,3200,12800\n2026-08-11,حاسوب محمول 14 بوصة,أجهزة,أسيوط,2,12000,24000\n2026-08-12,حبر طابعة,مستهلكات,المنصورة,2,420,840\n2026-08-15,طابعة ليزر,طابعات,القاهرة,3,3200,9600\n2026-08-16,كرسي مكتب,أثاث,الإسكندرية,1,2500,2500\n2026-08-20,حبر طابعة,مستهلكات,القاهرة,3,420,1260\n2026-08-23,مكتب خشبي,أثاث,القاهرة,2,3900,7800\n2026-08-24,طابعة ليزر,طابعات,الجيزة,1,3200,3200\n2026-08-25,شاشة 24 بوصة,شاشات,الجيزة,3,4800,14400\n2026-08-25,حبر طابعة,مستهلكات,القاهرة,2,420,840\n2026-08-27,حاسوب محمول 14 بوصة,أجهزة,أسيوط,5,12000,60000\n2026-08-27,حبر طابعة,مستهلكات,الجيزة,6,420,2520\n2026-08-28,شاشة 24 بوصة,شاشات,المنصورة,5,4800,24000\n2026-08-31,ماوس لاسلكي,ملحقات,الإسكندرية,2,350,700\n2026-09-01,مكتب خشبي,أثاث,طنطا,1,3900,3900\n2026-09-01,مكتب خشبي,أثاث,القاهرة,3,3900,11700\n2026-09-02,كيبورد عربي,ملحقات,الجيزة,6,600,3600\n2026-09-03,حبر طابعة,مستهلكات,الإسكندرية,5,420,2100\n2026-09-03,حاسوب محمول 14 بوصة,أجهزة,القاهرة,1,12000,12000\n2026-09-05,حبر طابعة,مستهلكات,الإسكندرية,2,420,840\n2026-09-05,كرسي مكتب,أثاث,القاهرة,2,2500,5000\n2026-09-06,حبر طابعة,مستهلكات,أسيوط,3,420,1260\n2026-09-10,شاشة 24 بوصة,شاشات,أسيوط,2,4800,9600\n2026-09-13,مكتب خشبي,أثاث,طنطا,5,3900,19500\n2026-09-14,ماوس لاسلكي,ملحقات,الجيزة,1,350,350\n2026-09-14,حاسوب محمول 14 بوصة,أجهزة,الجيزة,4,12000,48000\n2026-09-18,مكتب خشبي,أثاث,طنطا,3,3900,11700\n2026-09-21,كيبورد عربي,ملحقات,طنطا,4,600,2400\n2026-09-21,شاشة 24 بوصة,شاشات,الإسكندرية,1,4800,4800\n2026-09-22,مكتب خشبي,أثاث,أسيوط,1,3900,3900\n2026-09-22,شاشة 24 بوصة,شاشات,الإسكندرية,6,4800,28800\n2026-09-24,كرسي مكتب,أثاث,المنصورة,1,2500,2500\n2026-09-25,شاشة 24 بوصة,شاشات,أسيوط,4,4800,19200\n2026-09-26,مكتب خشبي,أثاث,أسيوط,3,3900,11700\n2026-09-26,حاسوب محمول 14 بوصة,أجهزة,القاهرة,1,12000,12000\n2026-09-26,طابعة ليزر,طابعات,طنطا,4,3200,12800\n2026-09-27,ماوس لاسلكي,ملحقات,القاهرة,6,350,2100\n2026-09-28,مكتب خشبي,أثاث,المنصورة,5,3900,19500\n2026-09-28,حبر طابعة,مستهلكات,الجيزة,1,420,420\n2026-09-29,كيبورد عربي,ملحقات,القاهرة,5,600,3000\n2026-09-29,مكتب خشبي,أثاث,أسيوط,6,3900,23400\n2026-09-30,كرسي مكتب,أثاث,الجيزة,2,2500,5000\n2026-09-30,حاسوب محمول 14 بوصة,أجهزة,الإسكندرية,1,12000,12000\n2026-10-01,كيبورد عربي,ملحقات,أسيوط,6,600,3600\n2026-10-02,حاسوب محمول 14 بوصة,أجهزة,الجيزة,5,12000,60000\n2026-10-02,حاسوب محمول 14 بوصة,أجهزة,الجيزة,1,12000,12000\n2026-10-02,حاسوب محمول 14 بوصة,أجهزة,أسيوط,3,12000,36000\n2026-10-03,حبر طابعة,مستهلكات,طنطا,2,420,840\n2026-10-07,حبر طابعة,مستهلكات,المنصورة,1,420,420\n2026-10-07,حبر طابعة,مستهلكات,أسيوط,5,420,2100\n2026-10-08,شاشة 24 بوصة,شاشات,الجيزة,4,4800,19200\n2026-10-09,ماوس لاسلكي,ملحقات,طنطا,4,350,1400\n2026-10-09,مكتب خشبي,أثاث,القاهرة,3,3900,11700\n2026-10-09,حاسوب محمول 14 بوصة,أجهزة,الإسكندرية,3,12000,36000\n2026-10-10,حاسوب محمول 14 بوصة,أجهزة,القاهرة,2,12000,24000\n2026-10-10,مكتب خشبي,أثاث,طنطا,4,3900,15600\n2026-10-11,طابعة ليزر,طابعات,المنصورة,2,3200,6400\n2026-10-11,حاسوب محمول 14 بوصة,أجهزة,القاهرة,2,12000,24000\n2026-10-16,حاسوب محمول 14 بوصة,أجهزة,القاهرة,6,12000,72000\n2026-10-17,حاسوب محمول 14 بوصة,أجهزة,القاهرة,5,12000,60000\n2026-10-17,طابعة ليزر,طابعات,الجيزة,4,3200,12800\n2026-10-19,كرسي مكتب,أثاث,المنصورة,3,2500,7500\n2026-10-20,حبر طابعة,مستهلكات,طنطا,1,420,420\n2026-10-23,كيبورد عربي,ملحقات,القاهرة,4,600,2400\n2026-10-24,مكتب خشبي,أثاث,الجيزة,5,3900,19500\n2026-10-25,ماوس لاسلكي,ملحقات,أسيوط,6,350,2100\n2026-10-26,مكتب خشبي,أثاث,القاهرة,6,3900,23400\n2026-10-28,مكتب خشبي,أثاث,الإسكندرية,4,3900,15600\n2026-10-29,طابعة ليزر,طابعات,طنطا,2,3200,6400\n2026-10-30,ماوس لاسلكي,ملحقات,المنصورة,1,350,350\n2026-10-30,حبر طابعة,مستهلكات,أسيوط,2,420,840\n2026-10-30,ماوس لاسلكي,ملحقات,القاهرة,5,350,1750\n2026-11-04,حاسوب محمول 14 بوصة,أجهزة,الإسكندرية,2,12000,24000\n2026-11-04,كيبورد عربي,ملحقات,طنطا,3,600,1800\n2026-11-05,ماوس لاسلكي,ملحقات,المنصورة,2,350,700\n2026-11-06,شاشة 24 بوصة,شاشات,الإسكندرية,5,4800,24000\n2026-11-07,شاشة 24 بوصة,شاشات,المنصورة,5,4800,24000\n2026-11-07,طابعة ليزر,طابعات,الجيزة,5,3200,16000\n2026-11-07,كيبورد عربي,ملحقات,أسيوط,5,600,3000\n2026-11-09,حاسوب محمول 14 بوصة,أجهزة,طنطا,4,12000,48000\n2026-11-09,كرسي مكتب,أثاث,طنطا,6,2500,15000\n2026-11-10,كرسي مكتب,أثاث,الجيزة,5,2500,12500\n2026-11-11,طابعة ليزر,طابعات,الجيزة,5,3200,16000\n2026-11-13,كيبورد عربي,ملحقات,طنطا,6,600,3600\n2026-11-14,كرسي مكتب,أثاث,المنصورة,3,2500,7500\n2026-11-14,كيبورد عربي,ملحقات,أسيوط,5,600,3000\n2026-11-15,مكتب خشبي,أثاث,الإسكندرية,6,3900,23400\n2026-11-17,كرسي مكتب,أثاث,الإسكندرية,5,2500,12500\n2026-11-18,ماوس لاسلكي,ملحقات,القاهرة,5,350,1750\n2026-11-18,طابعة ليزر,طابعات,المنصورة,6,3200,19200\n2026-11-18,كيبورد عربي,ملحقات,القاهرة,1,600,600\n2026-11-19,كرسي مكتب,أثاث,أسيوط,3,2500,7500\n2026-11-20,كيبورد عربي,ملحقات,المنصورة,3,600,1800\n2026-11-20,حبر طابعة,مستهلكات,طنطا,3,420,1260\n2026-11-21,كيبورد عربي,ملحقات,أسيوط,1,600,600\n2026-11-21,كرسي مكتب,أثاث,المنصورة,4,2500,10000\n2026-11-21,حاسوب محمول 14 بوصة,أجهزة,المنصورة,1,12000,12000\n2026-11-23,كيبورد عربي,ملحقات,القاهرة,5,600,3000\n2026-11-23,حاسوب محمول 14 بوصة,أجهزة,أسيوط,6,12000,72000\n2026-11-24,شاشة 24 بوصة,شاشات,القاهرة,3,4800,14400\n2026-11-27,مكتب خشبي,أثاث,الإسكندرية,3,3900,11700\n2026-11-28,كيبورد عربي,ملحقات,الإسكندرية,3,600,1800\n2026-11-30,كرسي مكتب,أثاث,طنطا,3,2500,7500\n2026-12-02,حبر طابعة,مستهلكات,طنطا,4,420,1680\n2026-12-03,شاشة 24 بوصة,شاشات,الإسكندرية,1,4800,4800\n2026-12-04,شاشة 24 بوصة,شاشات,المنصورة,2,4800,9600\n2026-12-04,حاسوب محمول 14 بوصة,أجهزة,طنطا,4,12000,48000\n2026-12-05,كرسي مكتب,أثاث,طنطا,2,2500,5000\n2026-12-06,شاشة 24 بوصة,شاشات,طنطا,4,4800,19200\n2026-12-06,كيبورد عربي,ملحقات,طنطا,1,600,600\n2026-12-08,طابعة ليزر,طابعات,الجيزة,5,3200,16000\n2026-12-08,طابعة ليزر,طابعات,الجيزة,4,3200,12800\n2026-12-09,شاشة 24 بوصة,شاشات,أسيوط,1,4800,4800\n2026-12-10,كيبورد عربي,ملحقات,الإسكندرية,4,600,2400\n2026-12-12,حبر طابعة,مستهلكات,الإسكندرية,2,420,840\n2026-12-12,شاشة 24 بوصة,شاشات,القاهرة,1,4800,4800\n2026-12-14,ماوس لاسلكي,ملحقات,طنطا,5,350,1750\n2026-12-14,كرسي مكتب,أثاث,المنصورة,6,2500,15000\n2026-12-15,كيبورد عربي,ملحقات,أسيوط,5,600,3000\n2026-12-16,شاشة 24 بوصة,شاشات,المنصورة,1,4800,4800\n2026-12-18,ماوس لاسلكي,ملحقات,طنطا,1,350,350\n2026-12-18,شاشة 24 بوصة,شاشات,طنطا,2,4800,9600\n2026-12-19,شاشة 24 بوصة,شاشات,القاهرة,4,4800,19200\n"}, "factory": {"name": "factory.csv", "text": "date,line,shift,production_units,planned_units,downtime_minutes,defects\n2026-10-22,L1,صباحي,1247,1250,0,46\n2026-10-22,L2,صباحي,1080,1030,60,18\n2026-10-22,L3,صباحي,1327,1400,10,54\n2026-10-23,L1,مسائي,1169,1250,60,34\n2026-10-23,L2,مسائي,909,1030,60,45\n2026-10-23,L3,صباحي,1456,1400,0,51\n2026-10-24,L1,مسائي,1129,1250,0,23\n2026-10-24,L2,صباحي,1049,1030,0,4\n2026-10-24,L3,صباحي,1384,1400,15,74\n2026-10-25,L1,مسائي,1287,1250,10,49\n2026-10-25,L2,مسائي,1071,1030,90,19\n2026-10-25,L3,صباحي,1379,1400,0,75\n2026-10-26,L1,صباحي,1189,1250,0,61\n2026-10-26,L2,مسائي,964,1030,60,7\n2026-10-26,L3,صباحي,1328,1400,35,19\n2026-10-27,L1,مسائي,1129,1250,0,12\n2026-10-27,L2,مسائي,982,1030,0,34\n2026-10-27,L3,مسائي,1288,1400,20,20\n2026-10-28,L1,مسائي,1210,1250,0,14\n2026-10-28,L2,صباحي,1064,1030,60,26\n2026-10-28,L3,صباحي,1366,1400,20,31\n2026-10-29,L1,مسائي,1194,1250,0,24\n2026-10-29,L2,صباحي,991,1030,0,51\n2026-10-29,L3,مسائي,1442,1400,0,72\n2026-10-30,L1,مسائي,1174,1250,20,8\n2026-10-30,L2,مسائي,1040,1030,0,23\n2026-10-30,L3,مسائي,1453,1400,15,69\n2026-10-31,L1,مسائي,1136,1250,0,52\n2026-10-31,L2,مسائي,1052,1030,0,17\n2026-10-31,L3,مسائي,1371,1400,90,27\n2026-11-01,L1,مسائي,1310,1250,35,64\n2026-11-01,L2,صباحي,1031,1030,90,14\n2026-11-01,L3,صباحي,1272,1400,35,34\n2026-11-02,L1,صباحي,1274,1250,15,36\n2026-11-02,L2,مسائي,933,1030,60,23\n2026-11-02,L3,مسائي,1336,1400,15,55\n2026-11-03,L1,مسائي,1213,1250,10,23\n2026-11-03,L2,صباحي,920,1030,0,33\n2026-11-03,L3,مسائي,1313,1400,90,65\n2026-11-04,L1,مسائي,1250,1250,10,33\n2026-11-04,L2,صباحي,1084,1030,60,27\n2026-11-04,L3,صباحي,1322,1400,0,17\n2026-11-05,L1,صباحي,1191,1250,10,27\n2026-11-05,L2,صباحي,895,1030,35,21\n2026-11-05,L3,صباحي,1356,1400,15,28\n2026-11-06,L1,مسائي,1237,1250,15,41\n2026-11-06,L2,صباحي,922,1030,90,28\n2026-11-06,L3,مسائي,1283,1400,15,63\n2026-11-07,L1,مسائي,1212,1250,60,31\n2026-11-07,L2,مسائي,895,1030,0,5\n2026-11-07,L3,مسائي,1410,1400,60,5\n2026-11-08,L1,صباحي,1245,1250,60,66\n2026-11-08,L2,صباحي,1090,1030,0,16\n2026-11-08,L3,مسائي,1393,1400,0,72\n2026-11-09,L1,صباحي,1131,1250,90,49\n2026-11-09,L2,صباحي,1090,1030,0,17\n2026-11-09,L3,مسائي,1425,1400,15,75\n2026-11-10,L1,صباحي,1245,1250,35,49\n2026-11-10,L2,صباحي,915,1030,0,17\n2026-11-10,L3,صباحي,1359,1400,15,20\n2026-11-11,L1,مسائي,1112,1250,90,21\n2026-11-11,L2,صباحي,961,1030,20,35\n2026-11-11,L3,صباحي,1381,1400,90,22\n2026-11-12,L1,مسائي,1117,1250,35,44\n2026-11-12,L2,مسائي,904,1030,0,12\n2026-11-12,L3,مسائي,1280,1400,15,19\n2026-11-13,L1,مسائي,1204,1250,10,35\n2026-11-13,L2,مسائي,1073,1030,35,24\n2026-11-13,L3,صباحي,1310,1400,0,58\n2026-11-14,L1,مسائي,1162,1250,60,62\n2026-11-14,L2,صباحي,1086,1030,10,17\n2026-11-14,L3,مسائي,1327,1400,15,12\n2026-11-15,L1,مسائي,1266,1250,0,62\n2026-11-15,L2,صباحي,996,1030,0,52\n2026-11-15,L3,صباحي,1360,1400,0,20\n2026-11-16,L1,صباحي,1216,1250,0,48\n2026-11-16,L2,مسائي,990,1030,60,49\n2026-11-16,L3,صباحي,1447,1400,0,79\n2026-11-17,L1,مسائي,1194,1250,10,16\n2026-11-17,L2,مسائي,898,1030,15,34\n2026-11-17,L3,صباحي,1355,1400,20,35\n2026-11-18,L1,مسائي,1110,1250,0,20\n2026-11-18,L2,صباحي,997,1030,0,32\n2026-11-18,L3,مسائي,1357,1400,20,58\n2026-11-19,L1,مسائي,1220,1250,0,7\n2026-11-19,L2,مسائي,940,1030,20,29\n2026-11-19,L3,مسائي,1309,1400,20,29\n2026-11-20,L1,مسائي,1117,1250,35,18\n2026-11-20,L2,صباحي,900,1030,35,5\n2026-11-20,L3,صباحي,1275,1400,15,17\n2026-11-21,L1,مسائي,1265,1250,20,28\n2026-11-21,L2,مسائي,1047,1030,0,18\n2026-11-21,L3,صباحي,1330,1400,15,5\n2026-11-22,L1,مسائي,1116,1250,10,10\n2026-11-22,L2,مسائي,1088,1030,35,48\n2026-11-22,L3,صباحي,1386,1400,0,71\n2026-11-23,L1,صباحي,1112,1250,15,51\n2026-11-23,L2,مسائي,1045,1030,10,21\n2026-11-23,L3,صباحي,1377,1400,20,60\n2026-11-24,L1,صباحي,1241,1250,10,29\n2026-11-24,L2,صباحي,953,1030,35,6\n2026-11-24,L3,صباحي,1383,1400,90,43\n2026-11-25,L1,مسائي,1219,1250,0,66\n2026-11-25,L2,مسائي,1049,1030,0,15\n2026-11-25,L3,صباحي,1387,1400,60,17\n2026-11-26,L1,صباحي,1216,1250,60,43\n2026-11-26,L2,صباحي,1081,1030,90,51\n2026-11-26,L3,مسائي,1459,1400,15,27\n2026-11-27,L1,صباحي,1205,1250,15,50\n2026-11-27,L2,صباحي,1002,1030,10,13\n2026-11-27,L3,صباحي,1299,1400,15,63\n2026-11-28,L1,صباحي,1193,1250,0,28\n2026-11-28,L2,صباحي,1019,1030,90,16\n2026-11-28,L3,صباحي,1427,1400,60,77\n2026-11-29,L1,صباحي,1111,1250,60,54\n2026-11-29,L2,مسائي,1004,1030,20,6\n2026-11-29,L3,صباحي,1319,1400,0,8\n2026-11-30,L1,صباحي,1129,1250,20,34\n2026-11-30,L2,صباحي,1004,1030,15,43\n2026-11-30,L3,مسائي,1287,1400,20,19\n2026-12-01,L1,مسائي,1197,1250,0,7\n2026-12-01,L2,مسائي,899,1030,10,40\n2026-12-01,L3,مسائي,1364,1400,20,18\n2026-12-02,L1,مسائي,1129,1250,10,6\n2026-12-02,L2,صباحي,1030,1030,60,7\n2026-12-02,L3,صباحي,1361,1400,90,16\n2026-12-03,L1,مسائي,1277,1250,0,31\n2026-12-03,L2,مسائي,994,1030,15,37\n2026-12-03,L3,مسائي,1273,1400,15,53\n2026-12-04,L1,مسائي,1216,1250,35,5\n2026-12-04,L2,مسائي,1054,1030,10,25\n2026-12-04,L3,صباحي,1312,1400,0,34\n2026-12-05,L1,مسائي,1218,1250,0,55\n2026-12-05,L2,صباحي,1037,1030,20,28\n2026-12-05,L3,صباحي,1293,1400,0,8\n2026-12-06,L1,مسائي,1274,1250,35,10\n2026-12-06,L2,مسائي,1078,1030,90,13\n2026-12-06,L3,صباحي,1332,1400,0,40\n2026-12-07,L1,صباحي,1137,1250,35,32\n2026-12-07,L2,صباحي,967,1030,0,45\n2026-12-07,L3,مسائي,1383,1400,20,9\n2026-12-08,L1,صباحي,1132,1250,0,41\n2026-12-08,L2,صباحي,1048,1030,35,37\n2026-12-08,L3,صباحي,1381,1400,0,45\n2026-12-09,L1,مسائي,1212,1250,90,14\n2026-12-09,L2,صباحي,921,1030,0,15\n2026-12-09,L3,صباحي,1270,1400,90,59\n2026-12-10,L1,مسائي,1280,1250,20,12\n2026-12-10,L2,مسائي,1030,1030,15,38\n2026-12-10,L3,مسائي,1409,1400,10,36\n2026-12-11,L1,صباحي,1224,1250,90,32\n2026-12-11,L2,مسائي,890,1030,60,24\n2026-12-11,L3,مسائي,1455,1400,60,67\n2026-12-12,L1,مسائي,1212,1250,0,8\n2026-12-12,L2,مسائي,1000,1030,20,8\n2026-12-12,L3,صباحي,1389,1400,90,52\n2026-12-13,L1,مسائي,1272,1250,0,10\n2026-12-13,L2,مسائي,1089,1030,90,8\n2026-12-13,L3,صباحي,1427,1400,0,7\n2026-12-14,L1,مسائي,1267,1250,0,17\n2026-12-14,L2,صباحي,963,1030,0,37\n2026-12-14,L3,مسائي,1276,1400,20,44\n2026-12-15,L1,مسائي,1150,1250,20,57\n2026-12-15,L2,مسائي,1006,1030,0,17\n2026-12-15,L3,صباحي,1313,1400,15,46\n2026-12-16,L1,صباحي,1191,1250,20,7\n2026-12-16,L2,مسائي,993,1030,0,36\n2026-12-16,L3,صباحي,1433,1400,20,71\n2026-12-17,L1,صباحي,1310,1250,15,12\n2026-12-17,L2,مسائي,1052,1030,20,56\n2026-12-17,L3,صباحي,1402,1400,90,47\n2026-12-18,L1,مسائي,1174,1250,90,42\n2026-12-18,L2,مسائي,1078,1030,20,18\n2026-12-18,L3,صباحي,1407,1400,0,31\n2026-12-19,L1,صباحي,1223,1250,10,15\n2026-12-19,L2,مسائي,965,1030,90,16\n2026-12-19,L3,صباحي,1447,1400,0,60\n2026-12-20,L1,مسائي,1148,1250,15,40\n2026-12-20,L2,صباحي,996,1030,90,22\n2026-12-20,L3,صباحي,1293,1400,60,20\n"}, "messy": {"name": "messy.csv", "text": "كود الطلب;المدينة;المبلغ;الكمية;التاريخ\nORD-1007;الجيزة;;3;2026-11-26\nORD-1035;المنصورة;1900;5;2026-11-05\nORD-1010;أسيوط;٤٥٠٠;5;2026-12-04\nORD-1044;الجيزة;٢٣٠٠;2;2026-11-08\nORD-1014;القاهرة;١٢٥٠;1;2026-12-10\nORD-1012;القاهرة;;5;2026-11-02\nORD-1036;أسيوط;٢٣٠٠;2;2026-11-03\nORD-1040;;3100;1;2026-12-18\nORD-1026;المنصورة;3100;5;2026-11-17\nORD-1043;القاهرة;3100;4;2026-11-07\nORD-1004;الجيزة;780;5;2026-12-01\nORD-1033;القاهرة;;4;2026-12-17\nORD-1008;الإسكندرية;١٢٥٠;1;2026-12-12\nORD-1028;أسيوط;١٢٥٠;2;2026-11-17\nORD-1019;الإسكندرية;3100;1;2026-12-17\nORD-1005;الجيزة;٢٣٠٠;1;2026-11-16\nORD-1009;أسيوط;780;5;2026-12-12\nORD-1002;الإسكندرية;1900;2;2026-11-27\nORD-2100;الجيزة;٣٤٠٠;٢;2026-11-20\nORD-1034;الجيزة;1900;3;2026-11-14\nORD-1017;أسيوط;3100;4;2026-12-10\nORD-1031;أسيوط;٢٣٠٠;4;2026-12-11\nORD-1015;أسيوط;3100;2;2026-11-10\nORD-1011;المنصورة;٢٣٠٠;2;2026-11-01\nORD-1037;القاهرة;١٢٥٠;1;2026-12-10\nORD-1024;الإسكندرية;3100;3;2026-12-16\nORD-1039;القاهرة;١٢٥٠;1;2026-11-09\nORD-1029;الجيزة;3100;2;2026-11-11\nORD-1000;القاهرة;١٢٥٠;1;2026-12-07\nORD-1009;أسيوط;780;5;2026-12-12\nORD-1025;القاهرة;780;5;\nORD-2099;القاهرة;987654;900;2026-11-15\nORD-1038;الجيزة;780;2;2026-12-15\nORD-1030;الإسكندرية;٢٣٠٠;4;2026-11-22\nORD-1032;أسيوط;٤٥٠٠;4;2026-12-04\nORD-1000;القاهرة;١٢٥٠;1;2026-12-07\nORD-1023;الإسكندرية;٢٣٠٠;1;2026-11-08\nORD-1003;أسيوط;;5;2026-11-09\nORD-1005;الجيزة;٢٣٠٠;1;2026-11-16\nORD-1042;الإسكندرية;٢٣٠٠;5;2026-12-13\nORD-1022;المنصورة;٢٣٠٠;2;2026-11-07\nORD-1001;الإسكندرية;780;1;2026-12-04\nORD-1016;المنصورة;٢٣٠٠;5;2026-12-09\nORD-1027;الإسكندرية;3100;2;2026-11-06\nORD-1021;المنصورة;٤٥٠٠;4;2026-11-06\nORD-1020;المنصورة;3100;5;2026-11-01\nORD-1018;الجيزة;1900;;2026-11-05\nORD-1013;المنصورة;٢٣٠٠;2;2026-11-11\nORD-1041;القاهرة;١٢٥٠;5;2026-12-19\nORD-1011;المنصورة;٢٣٠٠;2;2026-11-01\nORD-1006;الجيزة;٤٥٠٠;1;2026-11-05\n"}};
+
+/* ---------- تحميل ملف ---------- */
+function notice(kind, html){
+  $("#notice").innerHTML = html ? '<div class="msg ' + kind + '">' + html + "</div>" : "";
+}
+function showViews(which){
+  ["sales","factory","clean"].forEach(m => {
+    $("#view-" + m).classList.toggle("hidden", m !== which);
+  });
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.mode === which)));
+  $("#empty").classList.add("hidden");
+}
+function loadText(text, name){
+  try {
+    const t0 = performance.now();
+    const parsed = parseCSV(text);
+    if (!parsed.headers.length || !parsed.rows.length){
+      notice("bad", "الملف فارغ أو لا يحتوي صفوف بيانات بعد سطر الأعمدة. تأكد أن أول صف يحمل أسماء الأعمدة.");
+      return;
+    }
+    S.headers = parsed.headers; S.rows = parsed.rows; S.name = name; S.delim = parsed.delim;
+    S.mode = detectMode(parsed.headers, parsed.rows);
+    S.sales = analyzeSales(parsed.headers, parsed.rows);
+    S.sales.rows = parsed.rows;
+    S.factory = analyzeFactory(parsed.headers, parsed.rows);
+    S.clean = analyzeClean(parsed.headers, parsed.rows);
+
+    // الفلاتر الزمنية
+    const rng = S.sales.range || S.factory.range;
+    ["sales","factory"].forEach(m => {
+      const f = $("#" + m + "-from"), t = $("#" + m + "-to");
+      if (rng){ f.value = ymd(rng.min); t.value = ymd(rng.max); f.min = f.max = ""; }
+      else { f.value = ""; t.value = ""; }
+    });
+
+    document.querySelectorAll(".tab").forEach(t => t.disabled = false);
+    showViews(S.mode);
+    renderAll();
+
+    const dt = Math.round(performance.now() - t0);
+    const kind = S.mode === "sales" ? "ملف مبيعات" : S.mode === "factory" ? "ملف إنتاج" : "ملف عام (عرض تنظيف)";
+    const miss = S.clean.missingBefore;
+    let html = "تم تحميل <b>" + esc(name) + "</b> — " + fmtAr(S.rows.length) + " صف و" + fmtAr(S.headers.length) + " عمودًا، وتم التعرف عليه كـ<b>" + kind + "</b>.";
+    if (miss || S.clean.dupCount) html += " يوجد " + fmtAr(miss) + " خلية ناقصة و" + fmtAr(S.clean.dupCount) + " صفًا مكررًا؛ راجع تبويب «تنظيف البيانات».";
+    html += " <span style='opacity:.7'>(زمن المعالجة: " + fmtAr(dt) + " مللي ثانية)</span>";
+    notice("ok", html);
+    $("#foot-stamp").textContent = "آخر تحليل: " + fmtAr(new Date().toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"})) + " · " + fmtAr(S.rows.length) + " صف";
+    window.__DASH_READY = {rows: S.rows.length, cols: S.headers.length, mode: S.mode, name: name};
+  } catch (err){
+    notice("bad", "تعذّرت قراءة الملف: " + esc(err.message) + ". تأكد أنه ملف CSV نصي.");
+    console.error(err);
+  }
+}
+function renderAll(){
+  if (!S.rows.length) return;
+  if (S.mode === "factory") renderFactory(); else renderSales();
+  renderClean();
+  showViews(S.mode);
+}
+function readFile(file){
+  $("#loading").classList.remove("hidden");
+  const fr = new FileReader();
+  fr.onload = () => { $("#loading").classList.add("hidden"); loadText(String(fr.result), file.name); };
+  fr.onerror = () => { $("#loading").classList.add("hidden"); notice("bad", "تعذّرت قراءة الملف من الجهاز."); };
+  fr.readAsText(file, "utf-8");
+}
+
+/* ---------- الأحداث ---------- */
+function wire(){
+  const drop = $("#drop"), input = $("#file");
+  drop.addEventListener("click", e => { if (!e.target.closest("[data-sample]")) input.click(); });
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", e => {
+    e.preventDefault(); drop.classList.remove("over");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+  });
+  input.addEventListener("change", () => { if (input.files[0]) readFile(input.files[0]); });
+  document.querySelectorAll("[data-sample]").forEach(b => {
+    b.addEventListener("click", e => {
+      e.stopPropagation();
+      const k = b.dataset.sample;
+      loadText(SAMPLES[k].text, SAMPLES[k].name);
+    });
+  });
+  document.querySelectorAll(".tab").forEach(t => {
+    t.addEventListener("click", () => {
+      if (t.disabled) return;
+      S.mode = t.dataset.mode;
+      renderAll();
+    });
+  });
+  ["sales","factory"].forEach(m => {
+    $("#" + m + "-from").addEventListener("change", () => { if (m === "sales") renderSales(); else renderFactory(); });
+    $("#" + m + "-to").addEventListener("change", () => { if (m === "sales") renderSales(); else renderFactory(); });
+    $("#" + m + "-reset").addEventListener("click", () => {
+      const rng = m === "sales" ? S.sales.range : S.factory.range;
+      $("#" + m + "-from").value = rng ? ymd(rng.min) : "";
+      $("#" + m + "-to").value = rng ? ymd(rng.max) : "";
+      if (m === "sales") renderSales(); else renderFactory();
+    });
+  });
+  $("#clean-download").addEventListener("click", () => {
+    if (!S.clean) return;
+    downloadCSV("clean-" + S.name.replace(/\.csv$/i, "") + ".csv", S.clean.headers, S.clean.cleaned);
+  });
+  $("#clean-report").addEventListener("click", () => {
+    if (!S.clean) return;
+    const rows = [];
+    S.clean.missing.forEach(m => rows.push({item: "ناقص في العمود: " + m.col, value: m.blanks, note: m.pct.toFixed(1) + "٪"}));
+    rows.push({item: "صفوف مكررة", value: S.clean.dupCount, note: "حُذفت"});
+    S.clean.outliers.forEach(o => rows.push({item: "قيم شاذة: " + o.col, value: o.count, note: "الحد " + o.lo.toFixed(1) + " ← " + o.hi.toFixed(1)}));
+    rows.push({item: "الصفوف بعد التنظيف", value: S.clean.cleaned.length, note: "من " + S.clean.rows.length});
+    downloadCSV("report-" + S.name.replace(/\.csv$/i, "") + ".csv", ["item","value","note"], rows);
+  });
+}
+
+/* ---------- الإقلاع ---------- */
+wire();
+(function boot(){
+  const p = new URLSearchParams(location.search);
+  const s = p.get("sample");
+  if (s && SAMPLES[s]) loadText(SAMPLES[s].text, SAMPLES[s].name);
+  const tab = p.get("tab");
+  if (tab && ["sales","factory","clean"].includes(tab)){ S.mode = tab; if (S.rows.length) renderAll(); }
+  const f = p.get("file");
+  if (f){
+    fetch(f).then(r => r.text()).then(t => loadText(t, f.split("/").pop()))
+      .catch(() => notice("warn", "تعذّر تحميل الملف من المسار المحدد."));
+  }
+})();
+</script>
+</body>
+</html>
