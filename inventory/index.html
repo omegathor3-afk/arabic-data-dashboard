@@ -876,7 +876,6 @@ function loadTable(headers, rows, name, delim, enc){
     fillSelect("#f-cat", inv.byCat.map(x => x.k), "", "كل الفئات");
     $("#f-q").value = "";
     $("#panel").classList.remove("hidden");
-    $("#empty").classList.add("hidden");
     renderAll();
     const dt = Math.round(performance.now() - t0);
     let html = "تم تحميل <b>" + esc(name) + "</b> — " + fmtAr(rows.length) + " صف و" + fmtAr(headers.length) + " عمودًا، " + fmtAr(inv.items.length) + " صنفًا.";
