@@ -669,7 +669,11 @@ function analyzeInventory(headers, rows){
   q.noCost = items.filter(o => !o.cost).length;
   q.noCat = items.filter(o => !o.cat).length;
   q.noReorder = items.filter(o => !o.reorder).length;
+  const maxD = items.reduce((m, o) => (o.last && (!m || o.last > m) ? o.last : m), null);
+  const dead = maxD ? items.filter(o => o.last && daysBetween(o.last, maxD) > 90) : [];
+  const noDate = items.filter(o => !o.last).length;
   return { C: C, ok: true, items: items, abc: abc, byCat: byCat, byWh: byWh, q: q, total: total,
+    dead: dead, noDate: noDate, maxD: maxD,
     units: items.reduce((s, o) => s + o.stock, 0), retail: items.reduce((s, o) => s + o.retail, 0),
     low: items.filter(o => o.status === "low"), out: items.filter(o => o.status === "out"),
     over: items.filter(o => o.status === "over") };
@@ -724,7 +728,8 @@ function renderStock(){
     kpi("قيمة المخزون (بالتكلفة)", "$" + fmtAr(Math.round(val)), "بسعر الشراء") +
     kpi("قيمة البيع المتوقعة", "$" + fmtAr(Math.round(ret)), ret > val ? "هامش متوقع $" + fmtAr(Math.round(ret - val)) : "بدون هامش محسوب") +
     kpi("الوحدات في المخزن", fmtAr(units), "إجمالي القطع") +
-    kpi("تحت حد إعادة الطلب", fmtAr(low), "صنفًا يحتاج طلبًا", low ? "warn" : "");
+    kpi("أصناف راكدة (٩٠ يومًا)", fmtAr(I.dead.length), I.maxD ? "آخر حركة أقدم من ٩٠ يومًا" : "مفيش عمود تواريخ", I.dead.length ? "warn" : "") +
+    kpi("تحت الحد أو نفدت", fmtAr(low), "منهم " + fmtAr(list.filter(o => o.status === "out").length) + " رصيدهم صفر", low ? "warn" : "");
   const cats = groupSum(list, o => o.cat || "غير محدد", o => o.value).slice(0, 8);
   $("#stock-cats").innerHTML = hBar(cats.map(c => ({ k: c.k, v: Math.round(c.v) })), { title: "قيمة المخزون حسب الفئة" });
   const top = list.slice().sort((a, b) => b.value - a.value).slice(0, 8);
@@ -748,6 +753,7 @@ function summaryStock(I, list, val, ret){
   if (I.byCat.length) out.push("أكبر فئة بالقيمة: «" + I.byCat[0].k + "» بنسبة " + fmtAr(pct(I.byCat[0].v, I.total).toFixed(1)) + "٪ من قيمة المخزون.");
   const topA = I.abc.filter(o => o.abc === "A").length;
   out.push("تحليل ABC: " + fmtAr(topA) + " صنفًا (فئة A) يمثلون ٨٠٪ من قيمة المخزون — راقبهم أولًا.");
+  if (I.dead.length) out.push(fmtAr(I.dead.length) + " صنفًا راكدًا: آخر حركة عليه أقدم من ٩٠ يومًا — بضاعة واقفة بلا بيع.");
   if (I.over.length) out.push(fmtAr(I.over.length) + " صنفًا رصيده أكثر من ٣ أضعاف حد الطلب — رأس مال محبوس.");
   if (I.q.noCost) out.push("تنبيه: " + fmtAr(I.q.noCost) + " صنفًا بدون سعر تكلفة، فقيمته محسوبة صفرًا.");
   return out;
@@ -760,7 +766,7 @@ function suggestQty(o){
 }
 function renderReorder(){
   const I = S.inv, list = filtered().filter(o => o.status === "low" || o.status === "out")
-    .sort((a, b) => (b.gap || b.reorder) - (a.gap || a.reorder));
+    .sort((a, b) => suggestQty(b) - suggestQty(a));
   const cost = list.reduce((s, o) => s + suggestQty(o) * (o.cost || 0), 0);
   const units = list.reduce((s, o) => s + suggestQty(o), 0);
   $("#reorder-kpis").innerHTML =
