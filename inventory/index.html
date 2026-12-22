@@ -629,9 +629,8 @@ function analyzeInventory(headers, rows){
     const k = key(r);
     if (!k) return;
     const st = num(r[C.stock]);
-    const cost = C.cost ? num(r[C.cost]) : 0;
-    const price = C.price ? num(r[C.price]) : 0;
-    const ro = C.reorder ? num(r[C.reorder]) : 0;
+    const c0 = C.cost ? num(r[C.cost]) : 0, p0 = C.price ? num(r[C.price]) : 0, r0 = C.reorder ? num(r[C.reorder]) : 0;
+    const cost = isFinite(c0) ? c0 : 0, price = isFinite(p0) ? p0 : 0, ro = isFinite(r0) ? r0 : 0;
     let o = map.get(k);
     if (!o){
       o = { k: k, name: String(r[C.item] || k).trim(), cat: C.cat ? String(r[C.cat] || "").trim() : "",
