@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة المخزون — تقارير فورية من ملف CSV أو Excel</title>
+<meta name="description" content="لوحة مخزون عربية تعمل بلا إنترنت: أرصدة وقيمة المخزون وأصناف تحت حد إعادة الطلب وتحليل ABC من ملف CSV أو Excel يرفعه المستخدم.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Crect x='16' y='20' width='32' height='9' rx='3' fill='%23fff'/%3E%3Crect x='16' y='34' width='32' height='9' rx='3' fill='%23fff' opacity='.75'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --ink:#12211f; --muted:#5d7370; --line:#e2e8e6;
+  --brand:#0f766e; --brand-soft:#e6f4f1; --warn:#b45309; --warn-soft:#fdf3e3;
+  --bad:#b91c1c; --bad-soft:#fdecec; --ok:#15803d; --ok-soft:#e9f6ee;
+  --radius:14px; --shadow:0 1px 2px rgba(16,40,36,.06),0 8px 24px rgba(16,40,36,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Segoe UI","Noto Naskh Arabic","Tahoma",system-ui,-apple-system,sans-serif;
+  font-size:16px; line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+header.top h1{color:#0f3f3a}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--brand);display:grid;place-items:center;flex:0 0 auto}
+.logo svg{width:26px;height:26px}
+h1{font-size:1.45rem;margin:0;font-weight:700;letter-spacing:0}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.95rem}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 22px}
+.badge{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.82rem;color:var(--muted)}
+.badge b{color:var(--brand);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.drop{padding:26px;text-align:center;border:2px dashed #c8d6d2;background:#fbfdfc;transition:.15s;cursor:pointer}
+.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+.drop h2{margin:0 0 6px;font-size:1.05rem}
+.drop p{margin:0;color:var(--muted);font-size:.9rem}
+.btn{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:9px 16px;font:inherit;font-size:.9rem;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#0b5f59;color:#fff}
+.btn.small{padding:6px 12px;font-size:.82rem}
+.samples{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.tabs{display:flex;gap:6px;margin:22px 0 0;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tab{appearance:none;background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 16px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.tab[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.panel{padding:22px 0 0}
+.hidden{display:none!important}
+.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;justify-content:space-between;margin-bottom:18px}
+.bar h2{margin:0;font-size:1.1rem}
+.bar .meta{color:var(--muted);font-size:.85rem}
+.filters{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.78rem;color:var(--muted)}
+.field input,.field select{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit;font-size:.88rem;background:#fff;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.kpi{padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.kpi .k{font-size:.82rem;color:var(--muted);margin-bottom:4px}
+.kpi .v{font-size:1.5rem;font-weight:700;letter-spacing:0;line-height:1.3}
+.kpi .n{font-size:.78rem;color:var(--muted);margin-top:2px}
+.kpi.alert{border-color:#f3c9c9;background:var(--bad-soft)}
+.kpi.warn{border-color:#f0dcb8;background:var(--warn-soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.chart{padding:18px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.chart h3{margin:0 0 4px;font-size:.98rem}
+.chart .hint{color:var(--muted);font-size:.8rem;margin:0 0 12px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;direction:ltr}
+table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}
+th{background:#f7faf9;color:var(--muted);font-weight:600;font-size:.82rem;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:left;direction:ltr;font-family:ui-monospace,"Segoe UI Mono",Consolas,monospace;font-size:.86rem}
+tbody tr:hover{background:#fafcfb}
+.tablewrap{overflow:auto;border-radius:12px}
+.tablecard{padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.tablecard .th{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+.tablecard .th h3{margin:0;font-size:.98rem}
+.summary{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 20px;margin-bottom:18px}
+.summary h3{margin:0 0 8px;font-size:.98rem}
+.summary ul{margin:0;padding:0 18px 0 0;color:#243a37;font-size:.92rem}
+.summary li{margin:4px 0}
+.msg{padding:12px 16px;border-radius:10px;font-size:.9rem;margin-bottom:16px;border:1px solid}
+.msg.ok{background:var(--ok-soft);border-color:#c9e7d3;color:#14532d}
+.msg.warn{background:var(--warn-soft);border-color:#f0dcb8;color:#7c4a06}
+.msg.bad{background:var(--bad-soft);border-color:#f3c9c9;color:#7f1d1d}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.82rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.spin{width:16px;height:16px;border:2px solid #cfe0dc;border-top-color:var(--brand);border-radius:50%;display:inline-block;animation:sp .7s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media print{body{background:#fff}.drop,.tabs,.filters,.samples,footer{display:none}.card,.kpi,.chart,.tablecard{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>لوحة المخزون — تقارير فورية من ملف CSV أو Excel</h1>
+      <p class="sub">ارفع ملف المخزون وشوف الأرصدة والقيمة والأصناف اللي محتاجة طلب، في المتصفح وبلا إنترنت.</p>
+    </div>
+  </header>
+  <div class="badges">
+    <span class="badge">يعمل بلا إنترنت بعد التحميل</span>
+    <span class="badge">عربي RTL بالكامل</span>
+    <span class="badge">بياناتك لا تُرسل لأي جهة</span>
+    <span class="badge">بدون مكتبات خارجية</span>
+  </div>
+
+  <div class="card drop" id="drop">
+    <h2>اسحب ملف CSV أو Excel هنا، أو اضغط للاختيار</h2>
+    <p>أول صف يجب أن يحتوي أسماء الأعمدة. يدعم الفاصلة والفاصلة المنقوطة والتاب، والأرقام العربية، وترميز UTF-8 أو Windows-1256.</p>
+    <div class="samples">
+      <button class="btn small" data-sample="1" type="button">نموذج بيانات</button>
+    </div>
+    <input type="file" id="file" accept=".csv,.xlsx,.xlsm,text/csv" style="display:none">
+  </div>
+
+  <div id="notice" class="msg ok hidden"></div>
+  <div id="loading" class="hidden" style="color:#5d7370;font-size:.9rem;margin-bottom:12px"><span class="spin"></span> جاري التحليل…</div>
+
+  <div id="panel" class="hidden">
+    <div class="tabs" id="tabs">
+      <button class="tab" data-v="stock" aria-selected="true" type="button">نظرة عامة</button>
+      <button class="tab" data-v="reorder" aria-selected="false" type="button">إعادة الطلب</button>
+      <button class="tab" data-v="abc" aria-selected="false" type="button">تحليل ABC</button>
+      <button class="tab" data-v="quality" aria-selected="false" type="button">جودة البيانات</button>
+    </div>
+
+    <section id="view-stock" class="panel">
+      <div class="bar">
+        <div class="filters">
+          <div class="field"><label for="f-wh">المخزن</label><select id="f-wh"></select></div>
+          <div class="field"><label for="f-cat">الفئة</label><select id="f-cat"></select></div>
+          <div class="field"><label for="f-q">بحث بالاسم أو الكود</label><input id="f-q" type="text" placeholder="اكتب جزءًا من الاسم"></div>
+          <button class="btn small" id="f-reset" type="button">إلغاء الفلتر</button>
+        </div>
+      </div>
+      <div class="kpis" id="stock-kpis"></div>
+      <div class="summary"><h3>ملخص تنفيذي</h3><div id="stock-summary"></div></div>
+      <div class="grid2">
+        <div class="chart"><h3>قيمة المخزون حسب الفئة</h3><p class="hint">بسعر التكلفة</p><div id="stock-cats"></div></div>
+        <div class="chart"><h3>أعلى الأصناف بالقيمة</h3><p class="hint">أعلى ٨ أصناف</p><div id="stock-top"></div></div>
+      </div>
+      <div class="tablecard" style="margin-top:16px"><div class="th"><h3>تفصيل الأصناف</h3><span class="meta">أعلى ٤٠ صنفًا بالقيمة</span></div>
+        <div class="tablewrap"><table id="stock-table"></table></div>
+      </div>
+    </section>
+
+    <section id="view-reorder" class="panel hidden">
+      <div class="kpis" id="reorder-kpis"></div>
+      <div class="summary"><h3>ملخص قائمة الطلب</h3><div id="reorder-summary"></div></div>
+      <div class="chart" style="margin-bottom:16px"><h3>أكبر الكميات المطلوبة</h3><p class="hint">الكمية المقترحة لكل صنف</p><div id="reorder-chart"></div></div>
+      <div class="tablecard"><div class="th"><h3>الأصناف اللي محتاجة طلب</h3><button class="btn small primary" id="reorder-export" type="button">تنزيل قائمة الطلب CSV</button></div>
+        <div class="tablewrap"><table id="reorder-table"></table></div>
+      </div>
+    </section>
+
+    <section id="view-abc" class="panel hidden">
+      <div class="kpis" id="abc-kpis"></div>
+      <div class="summary"><h3>ملخص ABC</h3><div id="abc-summary"></div></div>
+      <div class="chart" style="margin-bottom:16px"><h3>قيمة المخزون لكل فئة</h3><p class="hint">A ثم B ثم C</p><div id="abc-chart"></div></div>
+      <div class="tablecard"><div class="th"><h3>ترتيب الأصناف حسب القيمة</h3><span class="meta">أعلى ٦٠ صنفًا</span></div>
+        <div class="tablewrap"><table id="abc-table"></table></div>
+      </div>
+    </section>
+
+    <section id="view-quality" class="panel hidden">
+      <div class="kpis" id="q-kpis"></div>
+      <div class="summary"><h3>ملاحظات على الملف</h3><div id="q-notes"></div></div>
+      <div class="tablecard"><div class="th"><h3>الأعمدة اللي اتعرّفت عليها</h3></div>
+        <div class="tablewrap"><table id="q-cols"></table></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>كل العمليات تجري داخل متصفحك؛ لا يتم إرسال أي بيانات إلى أي جهة.</span>
+    <span id="stamp"></span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   لوحة تحليل البيانات — محرك واحد لثلاث حالات، بلا مكتبات.
+   ============================================================ */
+
+/* ---------- أدوات الأرقام العربية واللاتينية ---------- */
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+function toLatinDigits(s){
+  return String(s)
+    .replace(/[٠-٩]/g, d => String(AR_DIGITS.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+}
+function toArabicDigits(s){
+  return String(s).replace(/[0-9]/g, d => AR_DIGITS[+d]);
+}
+/* النص العربي: أرقام عربية-هندية وفاصل آلاف عربي */
+function fmtAr(n, digits){
+  if (n === null || n === undefined || !isFinite(n)) return "—";
+  const d = digits === undefined ? 0 : digits;
+  let s = Math.abs(n).toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
+  s = s.replace(/,/g, "٬").replace(/\./g, "٫");
+  return (n < 0 ? "−" : "") + toArabicDigits(s);
+}
+/* الجداول والرسوم: أرقام لاتينية */
+function fmtEn(n, digits){
+  if (n === null || n === undefined || !isFinite(n)) return "—";
+  const d = digits === undefined ? 0 : digits;
+  return (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+function num(v){
+  if (v === null || v === undefined) return NaN;
+  if (typeof v === "number") return v;
+  let s = toLatinDigits(String(v)).trim();
+  if (!s) return NaN;
+  s = s.replace(/[\u066B]/g, ".").replace(/[\u066C\u060C,\s\u00A0]/g, "");
+  s = s.replace(/[٪%]/g, "");
+  s = s.replace(/[()]/g, m => (m === "(" ? "-" : ""));
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+function isBlank(v){ return v === null || v === undefined || String(v).trim() === ""; }
+
+/* ---------- التواريخ ---------- */
+const AR_MONTHS = {يناير:0,فبراير:1,مارس:2,ابريل:3,أبريل:3,مايو:4,يونيو:5,يوليو:6,اغسطس:7,أغسطس:7,سبتمبر:8,اكتوبر:9,أكتوبر:9,نوفمبر:10,ديسمبر:11};
+function parseDate(v){
+  if (isBlank(v)) return null;
+  let s = toLatinDigits(String(v)).trim();
+  s = s.replace(/[،]/g, " ");
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (m) return new Date(Date.UTC(+m[1], +m[2]-1, +m[3]));
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+  if (m){
+    let a = +m[1], b = +m[2];
+    // لو الأول أكبر من ١٢ فهو يوم، وإلا نفترض يوم/شهر
+    const day = a > 12 ? a : a, mon = a > 12 ? b : b;
+    return new Date(Date.UTC(+m[3], mon-1, day));
+  }
+  m = s.match(/^(\d{1,2})\s+([^\s\d]+)\s+(\d{4})/);
+  if (m && AR_MONTHS[m[2]] !== undefined) return new Date(Date.UTC(+m[3], AR_MONTHS[m[2]], +m[1]));
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+}
+function fmtDateLat(d){
+  if (!d) return "";
+  const p = n => String(n).padStart(2, "0");
+  return p(d.getUTCDate()) + "/" + p(d.getUTCMonth()+1) + "/" + d.getUTCFullYear();
+}
+function ymd(d){
+  const p = n => String(n).padStart(2, "0");
+  return d.getUTCFullYear() + "-" + p(d.getUTCMonth()+1) + "-" + p(d.getUTCDate());
+}
+function fmtDateAr(d){
+  if (!d) return "—";
+  const months = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  return toArabicDigits(d.getUTCDate()) + " " + months[d.getUTCMonth()] + " " + toArabicDigits(d.getUTCFullYear());
+}
+function daysBetween(a, b){ return Math.round((b - a) / 86400000); }
+
+/* ---------- قراءة CSV ---------- */
+function detectDelimiter(text){
+  const firstLines = text.split(/\r?\n/).filter(l => l.trim() !== "").slice(0, 8).join("\n");
+  const cands = [",", ";", "\t", "|"];
+  let best = ",", bestScore = -1;
+  for (const c of cands){
+    const counts = firstLines.split(/\r?\n/).map(l => countOutsideQuotes(l, c));
+    if (!counts.length) continue;
+    const first = counts[0];
+    if (first === 0) continue;
+    const consistent = counts.filter(x => x === first).length / counts.length;
+    const score = first * 2 + consistent;
+    if (score > bestScore){ bestScore = score; best = c; }
+  }
+  return best;
+}
+function countOutsideQuotes(line, ch){
+  let n = 0, q = false;
+  for (let i = 0; i < line.length; i++){
+    const c = line[i];
+    if (c === '"'){ if (q && line[i+1] === '"'){ i++; } else q = !q; }
+    else if (c === ch && !q) n++;
+  }
+  return n;
+}
+function parseCSV(text){
+  text = String(text).replace(/^\uFEFF/, "");
+  const delim = detectDelimiter(text);
+  const rows = [];
+  let row = [], field = "", i = 0, inQ = false;
+  const pushField = () => { row.push(field); field = ""; };
+  const pushRow = () => { pushField(); rows.push(row); row = []; };
+  while (i < text.length){
+    const c = text[i];
+    if (inQ){
+      if (c === '"'){
+        if (text[i+1] === '"'){ field += '"'; i += 2; continue; }
+        inQ = false; i++; continue;
+      }
+      field += c; i++; continue;
+    }
+    if (c === '"'){
+      if (field === ""){ inQ = true; i++; continue; }
+      // علامة تنصيص في وسط الحقل تُقرأ كحرف عادي (ملفات غير منضبطة)
+      field += c; i++; continue;
+    }
+    if (c === delim){ pushField(); i++; continue; }
+    if (c === "\r"){ i++; continue; }
+    if (c === "\n"){ pushRow(); i++; continue; }
+    field += c; i++;
+  }
+  if (field !== "" || row.length) pushRow();
+  const clean = rows.filter(r => r.some(v => String(v).trim() !== ""));
+  if (!clean.length) return {headers:[], rows:[], delim};
+  const headers = clean[0].map((h, idx) => {
+    const t = String(h).trim().replace(/\s+/g, " ");
+    return t === "" ? "عمود " + toArabicDigits(idx+1) : t;
+  });
+  const body = clean.slice(1).map(r => {
+    const o = {};
+    headers.forEach((h, idx) => { o[h] = r[idx] === undefined ? "" : String(r[idx]).trim(); });
+    return o;
+  });
+  return {headers, rows: body, delim};
+}
+
+/* ---------- التعرف على نوع الأعمدة ---------- */
+function norm(s){
+  return String(s || "").toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function findCol(headers, keys){
+  const n = headers.map(norm);
+  for (const k of keys){
+    const kk = norm(k);
+    const exact = n.findIndex(h => h === kk);
+    if (exact !== -1) return headers[exact];
+  }
+  for (const k of keys){
+    const kk = norm(k);
+    const idx = n.findIndex(h => h.includes(kk) || (h.length > 2 && kk.includes(h)));
+    if (idx !== -1) return headers[idx];
+  }
+  return null;
+}
+function isNumCol(rows, h){
+  const vals = rows.map(r => r[h]).filter(v => !isBlank(v));
+  if (!vals.length) return false;
+  const ok = vals.filter(v => !isNaN(num(v))).length;
+  return ok / vals.length >= 0.7;
+}
+function isDateCol(rows, h){
+  const vals = rows.map(r => r[h]).filter(v => !isBlank(v));
+  if (!vals.length) return false;
+  const ok = vals.filter(v => parseDate(v)).length;
+  return ok / vals.length >= 0.7;
+}
+
+/* ---------- رسوم SVG بسيطة (بلا مكتبات) ---------- */
+const PALETTE = ["#0f766e","#0ea5a4","#f59e0b","#6366f1","#ec4899","#84cc16","#f97316","#06b6d4"];
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+/* هامش محور القيم: يُحسب من أطول رقم حتى لا يُقطع */
+function axisGutter(maxV){
+  const label = fmtEn(maxV, maxV < 10 ? 1 : 0);
+  return Math.max(36, label.length * 6.6 + 20);
+}
+function niceMax(v){
+  if (!isFinite(v) || v <= 0) return 1;
+  const exp = Math.floor(Math.log10(v));
+  const base = Math.pow(10, exp);
+  const m = v / base;
+  const step = m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10;
+  return step * base;
+}
+function svgWrap(w, h, inner, extra){
+  return '<svg viewBox="0 0 ' + w + " " + h + '" role="img" ' + (extra || "") +
+    ' direction="ltr" preserveAspectRatio="xMidYMid meet" font-family="Segoe UI,Tahoma,sans-serif">' + inner + "</svg>";
+}
+/* خط زمني */
+function lineChart(pts, opts){
+  opts = opts || {};
+  const W = 470, H = 240, R = 10, T = 14, B = 38;
+  if (!pts.length) return '<p class="hint">لا توجد بيانات في النطاق المحدد.</p>';
+  const maxV = niceMax(Math.max.apply(null, pts.map(p => p.v)) || 1);
+  const L = axisGutter(maxV);
+  const iw = W - L - R, ih = H - T - B;
+  const minX = 0, maxX = Math.max(1, pts.length - 1);
+  const x = i => L + (maxX === minX ? iw/2 : (i - minX) / (maxX - minX) * iw);
+  const y = v => T + ih - (v / maxV) * ih;
+  let g = "";
+  const ticks = 4;
+  for (let t = 0; t <= ticks; t++){
+    const v = maxV * t / ticks, yy = y(v);
+    g += '<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W-R) + '" y2="' + yy.toFixed(1) + '" stroke="#eef3f2"/>';
+    g += '<text x="' + (L-12) + '" y="' + (yy+4).toFixed(1) + '" text-anchor="end" font-size="10" fill="#5d7370">' + esc(fmtEn(v, maxV < 10 ? 1 : 0)) + "</text>";
+  }
+  let d = "", area = "";
+  pts.forEach((p, i) => {
+    const px = x(i).toFixed(1), py = y(p.v).toFixed(1);
+    d += (i ? "L" : "M") + px + " " + py + " ";
+  });
+  area = d + "L" + x(pts.length-1).toFixed(1) + " " + (T+ih) + " L" + x(0).toFixed(1) + " " + (T+ih) + " Z";
+  g += '<path d="' + area + '" fill="' + (opts.color || "#0f766e") + '" opacity="0.10"/>';
+  g += '<path d="' + d + '" fill="none" stroke="' + (opts.color || "#0f766e") + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  const every = Math.ceil(pts.length / 7);
+  pts.forEach((p, i) => {
+    g += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="2.6" fill="#fff" stroke="' + (opts.color || "#0f766e") + '" stroke-width="1.8"><title>' + esc(p.k) + ": " + esc(fmtEn(p.v, 0)) + "</title></circle>";
+    if (i % every === 0 || i === pts.length - 1){
+      g += '<text x="' + x(i).toFixed(1) + '" y="' + (H-16) + '" text-anchor="middle" font-size="10" fill="#5d7370">' + esc(p.k) + "</text>";
+    }
+  });
+  return svgWrap(W, H, g, 'aria-label="' + esc(opts.title || "اتجاه زمني") + '"');
+}
+/* أعمدة أفقية (أعلى المنتجات) */
+function hBar(items, opts){
+  opts = opts || {};
+  const n = items.length;
+  if (!n) return '<p class="hint">لا توجد بيانات كافية.</p>';
+  const maxV = Math.max.apply(null, items.map(i => i.v)) || 1;
+  const W = 470, rowH = 34, T = 6, H = Math.max(80, n * rowH + T * 2);
+  const R = 148;                                                     // أسماء المنتجات (يمين)
+  const L = Math.max(56, String(fmtEn(maxV, 0)).length * 6.6 + 18);   // قيم الأعمدة (شمال)
+  const trackRight = W - 6 - R;
+  const trackW = trackRight - L;
+  let g = "";
+  items.forEach((it, i) => {
+    const yy = T + i * rowH;
+    const w = Math.max(2, (it.v / maxV) * trackW);
+    const col = it.color || PALETTE[i % PALETTE.length];
+    g += '<text x="' + (W-6) + '" y="' + (yy + rowH/2 + 4) + '" text-anchor="end" font-size="11.5" fill="#12211f">' + esc(cut(it.k, 20)) + "</text>";
+    g += '<rect x="' + L + '" y="' + (yy + 7) + '" width="' + trackW.toFixed(1) + '" height="' + (rowH-16) + '" rx="5" fill="#f1f6f5"/>';
+    g += '<rect x="' + (trackRight-w).toFixed(1) + '" y="' + (yy + 7) + '" width="' + w.toFixed(1) + '" height="' + (rowH-16) + '" rx="5" fill="' + col + '"><title>' + esc(it.k) + ": " + esc(fmtEn(it.v, opts.digits || 0)) + "</title></rect>";
+    g += '<text x="' + (trackRight-w-8).toFixed(1) + '" y="' + (yy + rowH/2 + 4) + '" text-anchor="end" font-size="10.5" fill="#5d7370" direction="ltr">' + esc(fmtEn(it.v, opts.digits || 0)) + "</text>";
+  });
+  return svgWrap(W, H, g, 'aria-label="' + esc(opts.title || "أعمدة") + '"');
+}
+/* أعمدة رأسية (مقارنة خطوط) */
+function vBar(items, opts){
+  opts = opts || {};
+  const W = 470, H = 240, R = 10, T = 16, B = 44;
+  if (!items.length) return '<p class="hint">لا توجد بيانات كافية.</p>';
+  const maxV = niceMax(Math.max.apply(null, items.map(i => i.v)) || 1);
+  const L = axisGutter(maxV);
+  const iw = W - L - R, ih = H - T - B;
+  const bw = Math.min(64, (iw / items.length) * 0.6);
+  let g = "";
+  for (let t = 0; t <= 4; t++){
+    const v = maxV * t / 4, yy = T + ih - (v / maxV) * ih;
+    g += '<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W-R) + '" y2="' + yy.toFixed(1) + '" stroke="#eef3f2"/>';
+    g += '<text x="' + (L-10) + '" y="' + (yy+4).toFixed(1) + '" text-anchor="end" font-size="10" fill="#5d7370">' + esc(fmtEn(v, maxV < 10 ? 1 : 0)) + "</text>";
+  }
+  items.forEach((it, i) => {
+    const cx = L + (iw / items.length) * (i + 0.5);
+    const h = Math.max(2, (it.v / maxV) * ih);
+    const col = it.color || PALETTE[i % PALETTE.length];
+    g += '<rect x="' + (cx - bw/2).toFixed(1) + '" y="' + (T + ih - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="5" fill="' + col + '"><title>' + esc(it.k) + ": " + esc(fmtEn(it.v, opts.digits || 0)) + "</title></rect>";
+    g += '<text x="' + cx.toFixed(1) + '" y="' + (T + ih - h - 8).toFixed(1) + '" text-anchor="middle" font-size="10.5" fill="#12211f" direction="ltr">' + esc(fmtEn(it.v, opts.digits || 0)) + "</text>";
+    g += '<text x="' + cx.toFixed(1) + '" y="' + (H-18) + '" text-anchor="middle" font-size="11" fill="#5d7370">' + esc(cut(it.k, 12)) + "</text>";
+  });
+  return svgWrap(W, H, g, 'aria-label="' + esc(opts.title || "أعمدة") + '"');
+}
+function cut(s, n){
+  s = String(s);
+  return s.length > n ? s.slice(0, n - 1) + "…" : s;
+}
+
+/* ---------- قراءة ملفات Excel (xlsx) داخل المتصفح بلا مكتبات ---------- */
+async function inflateRaw(u8){
+  if (typeof DecompressionStream === "undefined") throw new Error("المتصفح قديم ولا يدعم فك ضغط xlsx");
+  const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function unzip(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--){
+    if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("الملف ليس ملف Excel صالحًا (zip)");
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const index = new Map();
+  for (let i = 0; i < count; i++){
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const csize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const cmtLen = dv.getUint16(off + 32, true);
+    const lho = dv.getUint32(off + 42, true);
+    const name = new TextDecoder("utf-8").decode(u8.subarray(off + 46, off + 46 + nameLen));
+    index.set(name, {method, csize, lho});
+    off += 46 + nameLen + extraLen + cmtLen;
+  }
+  return {
+    names: Array.from(index.keys()),
+    async get(name){
+      const e = index.get(name);
+      if (!e) return null;
+      const nl = dv.getUint16(e.lho + 26, true), el = dv.getUint16(e.lho + 28, true);
+      const start = e.lho + 30 + nl + el;
+      const data = u8.subarray(start, start + e.csize);
+      if (e.method === 0) return data;
+      if (e.method === 8) return await inflateRaw(data);
+      throw new Error("طريقة ضغط غير مدعومة داخل الملف");
+    }
+  };
+}
+function colIndexFromRef(ref){
+  const m = /^([A-Z]+)/.exec(ref || "");
+  if (!m) return -1;
+  let n = 0;
+  for (const ch of m[1]) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+function excelSerialToDate(v){
+  const d = new Date(Math.round((v - 25569) * 86400000));
+  return isNaN(d.getTime()) ? null : new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+}
+async function readXlsx(buf){
+  const zip = await unzip(buf);
+  const xml = t => new DOMParser().parseFromString(t, "application/xml");
+  let shared = [];
+  const ss = await zip.get("xl/sharedStrings.xml");
+  if (ss){
+    const doc = xml(new TextDecoder("utf-8").decode(ss));
+    shared = Array.from(doc.getElementsByTagName("si")).map(si => {
+      let out = "";
+      for (const t of si.getElementsByTagName("t")) out += t.textContent;
+      return out;
+    });
+  }
+  const dateStyles = new Set();
+  const st = await zip.get("xl/styles.xml");
+  if (st){
+    const doc = xml(new TextDecoder("utf-8").decode(st));
+    const fmts = new Map();
+    for (const nf of doc.getElementsByTagName("numFmt")) fmts.set(+nf.getAttribute("numFmtId"), nf.getAttribute("formatCode") || "");
+    const xfs = doc.getElementsByTagName("cellXfs")[0];
+    if (xfs) Array.from(xfs.getElementsByTagName("xf")).forEach((xf, idx) => {
+      const id = +xf.getAttribute("numFmtId");
+      const code = fmts.get(id) || "";
+      const isDate = (id >= 14 && id <= 22) || (id >= 45 && id <= 47) || (/[dmy]/i.test(code) && !/[$€£#]/.test(code));
+      if (isDate) dateStyles.add(idx);
+    });
+  }
+  const sheetName = zip.names.filter(n => /^xl\/worksheets\/sheet\d*\.xml$/.test(n)).sort()[0];
+  if (!sheetName) throw new Error("لا توجد ورقة بيانات داخل الملف");
+  const sh = await zip.get(sheetName);
+  const doc = xml(new TextDecoder("utf-8").decode(sh));
+  const matrix = [];
+  for (const row of Array.from(doc.getElementsByTagName("row"))){
+    const arr = [];
+    for (const c of Array.from(row.getElementsByTagName("c"))){
+      const idx = colIndexFromRef(c.getAttribute("r"));
+      const t = c.getAttribute("t");
+      const sIdx = +(c.getAttribute("s") || -1);
+      const vEl = c.getElementsByTagName("v")[0];
+      let val = "";
+      if (t === "s") val = shared[+(vEl ? vEl.textContent : 0)] || "";
+      else if (t === "inlineStr"){ const tt = c.getElementsByTagName("t")[0]; val = tt ? tt.textContent : ""; }
+      else if (t === "b") val = vEl && vEl.textContent === "1" ? "نعم" : "لا";
+      else if (t === "str") val = vEl ? vEl.textContent : "";
+      else if (vEl){
+        const raw = vEl.textContent;
+        if (dateStyles.has(sIdx) && !isNaN(+raw)){
+          const d = excelSerialToDate(+raw);
+          val = d ? ymd(d) : raw;
+        } else val = raw;
+      }
+      if (idx >= 0) arr[idx] = val;
+    }
+    for (let i = 0; i < arr.length; i++) if (arr[i] === undefined) arr[i] = "";
+    matrix.push(arr);
+  }
+  const clean = matrix.filter(r => r.some(v => String(v).trim() !== ""));
+  if (!clean.length) throw new Error("الورقة فاضية");
+  const headers = clean[0].map((h, i) => {
+    const t = String(h).trim().replace(/\s+/g, " ");
+    return t === "" ? "عمود " + (i + 1) : t;
+  });
+  const rows = clean.slice(1).map(r => {
+    const o = {};
+    headers.forEach((h, i) => { o[h] = r[i] === undefined ? "" : String(r[i]).trim(); });
+    return o;
+  });
+  return {headers, rows};
+}
+
+/* ---------- الحالة ---------- */
+const S = { headers: [], rows: [], name: "", delim: ",", inv: null, view: "stock", f: { wh: "", cat: "", q: "" } };
+const $ = s => document.querySelector(s);
+function notice(kind, html){
+  const n = $("#notice");
+  n.className = "msg " + kind;
+  n.innerHTML = html;
+}
+function fmtMoney(v){ return fmtEn(Math.round(v), 0); }
+function pct(a, b){ return b ? (a / b * 100) : 0; }
+
+/* ---------- تحليل المخزون ---------- */
+function analyzeInventory(headers, rows){
+  const C = {
+    sku: findCol(headers, ["كود الصنف", "كود المنتج", "الكود", "رمز الصنف", "sku", "code"]),
+    item: findCol(headers, ["اسم الصنف", "الصنف", "اسم المنتج", "المنتج", "item", "product", "name", "الوصف"]),
+    cat: findCol(headers, ["الفئة", "التصنيف", "القسم", "المجموعة", "category", "group", "type"]),
+    wh: findCol(headers, ["المخزن", "المستودع", "الفرع", "الموقع", "warehouse", "store", "branch", "location"]),
+    stock: findCol(headers, ["الرصيد", "الكمية المتاحة", "الكمية", "المتاح", "المخزون", "stock", "qty", "quantity", "on hand", "balance"]),
+    reorder: findCol(headers, ["حد إعادة الطلب", "نقطة إعادة الطلب", "حد الطلب", "الحد الأدنى", "reorder", "min stock", "minimum", "reorder point"]),
+    cost: findCol(headers, ["سعر التكلفة", "التكلفة", "تكلفة الوحدة", "cost", "unit cost", "purchase"]),
+    price: findCol(headers, ["سعر البيع", "السعر", "price", "sale price", "retail"]),
+    date: findCol(headers, ["آخر حركة", "آخر تحديث", "التاريخ", "date", "last movement", "updated"])
+  };
+  if (!C.item && C.sku) C.item = C.sku;
+  if (!C.stock) return { C: C, ok: false, reason: "لم أجد عمودًا للرصيد أو الكمية. الأعمدة الموجودة: " + headers.join(" · ") };
+
+  const key = r => String(r[C.sku] || r[C.item] || "").trim();
+  const map = new Map();
+  rows.forEach(r => {
+    const k = key(r);
+    if (!k) return;
+    const st = num(r[C.stock]);
+    const cost = C.cost ? num(r[C.cost]) : 0;
+    const price = C.price ? num(r[C.price]) : 0;
+    const ro = C.reorder ? num(r[C.reorder]) : 0;
+    let o = map.get(k);
+    if (!o){
+      o = { k: k, name: String(r[C.item] || k).trim(), cat: C.cat ? String(r[C.cat] || "").trim() : "",
+            wh: C.wh ? String(r[C.wh] || "").trim() : "", stock: 0, reorder: 0, cost: cost, price: price,
+            last: C.date ? parseDate(r[C.date]) : null };
+      map.set(k, o);
+    }
+    o.stock += isFinite(st) ? st : 0;
+    if (ro > o.reorder) o.reorder = ro;
+    if (!o.cost && cost) o.cost = cost;
+    if (!o.price && price) o.price = price;
+    if (C.date){ const d = parseDate(r[C.date]); if (d && (!o.last || d > o.last)) o.last = d; }
+  });
+  const items = Array.from(map.values()).map(o => {
+    o.value = o.stock * o.cost;
+    o.retail = o.stock * o.price;
+    o.gap = o.reorder > 0 ? o.reorder - o.stock : 0;
+    o.status = o.stock <= 0 ? "out" : (o.reorder > 0 && o.stock < o.reorder) ? "low" : (o.reorder > 0 && o.stock > o.reorder * 3) ? "over" : "ok";
+    return o;
+  });
+  const total = items.reduce((s, o) => s + o.value, 0);
+  const abc = items.slice().sort((a, b) => b.value - a.value);
+  let run = 0;
+  abc.forEach(o => { run += o.value; o.share = total ? o.value / total * 100 : 0; o.cum = total ? run / total * 100 : 0;
+    o.abc = o.cum <= 80 ? "A" : o.cum <= 95 ? "B" : "C"; });
+  const byCat = groupSum(items, o => o.cat || "غير محدد", o => o.value);
+  const byWh = groupSum(items, o => o.wh || "غير محدد", o => o.value);
+  const q = { missing: 0, dupSku: 0, negStock: 0, noCost: 0, noCat: 0, noReorder: 0 };
+  q.missing = rows.reduce((s, r) => s + headers.filter(h => isBlank(r[h])).length, 0);
+  if (C.sku){
+    const seen = new Map();
+    rows.forEach(r => { const k = String(r[C.sku] || "").trim(); if (!k) return; seen.set(k, (seen.get(k) || 0) + 1); });
+    q.dupSku = Array.from(seen.values()).filter(n => n > 1).length;
+  }
+  q.negStock = items.filter(o => o.stock < 0).length;
+  q.noCost = items.filter(o => !o.cost).length;
+  q.noCat = items.filter(o => !o.cat).length;
+  q.noReorder = items.filter(o => !o.reorder).length;
+  return { C: C, ok: true, items: items, abc: abc, byCat: byCat, byWh: byWh, q: q, total: total,
+    units: items.reduce((s, o) => s + o.stock, 0), retail: items.reduce((s, o) => s + o.retail, 0),
+    low: items.filter(o => o.status === "low"), out: items.filter(o => o.status === "out"),
+    over: items.filter(o => o.status === "over") };
+}
+function groupSum(list, keyFn, valFn){
+  const m = new Map();
+  list.forEach(o => { const k = keyFn(o); m.set(k, (m.get(k) || 0) + valFn(o)); });
+  return Array.from(m.entries()).map(([k, v]) => ({ k: k, v: v })).sort((a, b) => b.v - a.v);
+}
+
+/* ---------- الفلاتر ---------- */
+function filtered(){
+  const I = S.inv, f = S.f;
+  return I.items.filter(o => {
+    if (f.wh && (o.wh || "غير محدد") !== f.wh) return false;
+    if (f.cat && (o.cat || "غير محدد") !== f.cat) return false;
+    if (f.q){ const t = norm(f.q); if (!norm(o.name).includes(t) && !norm(o.k).includes(t)) return false; }
+    return true;
+  });
+}
+function fillSelect(sel, values, cur, label){
+  const e = $(sel);
+  e.innerHTML = '<option value="">' + label + '</option>' +
+    values.map(v => '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + ">" + esc(v) + "</option>").join("");
+}
+function kpi(k, v, n, cls){
+  return '<div class="kpi' + (cls ? " " + cls : "") + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="n">' + (n || "") + "</div></div>";
+}
+function table(id, cols, rows, opts){
+  opts = opts || {};
+  const head = "<tr>" + cols.map(c => '<th' + (c.num ? ' class="num"' : "") + ">" + c.t + "</th>").join("") + "</tr>";
+  const body = rows.length
+    ? rows.map(r => "<tr>" + cols.map(c => "<td" + (c.num ? ' class="num"' : "") + ">" + (c.f ? c.f(r) : esc(r[c.k])) + "</td>").join("") + "</tr>").join("")
+    : '<tr><td colspan="' + cols.length + '" style="text-align:center;color:#5d7370;padding:22px">لا توجد بيانات مطابقة.</td></tr>';
+  $("#" + id).innerHTML = "<thead>" + head + "</thead><tbody>" + body + "</tbody>";
+}
+function pill(status){
+  const m = { out: ["bad", "نفد"], low: ["warn", "تحت الحد"], over: ["warn", "فائض"], ok: ["ok", "طبيعي"] };
+  const x = m[status] || m.ok;
+  return '<span class="pill ' + x[0] + '">' + x[1] + "</span>";
+}
+
+/* ---------- نظرة عامة ---------- */
+function renderStock(){
+  const I = S.inv, list = filtered();
+  const val = list.reduce((s, o) => s + o.value, 0);
+  const ret = list.reduce((s, o) => s + o.retail, 0);
+  const low = list.filter(o => o.status === "low" || o.status === "out").length;
+  const units = list.reduce((s, o) => s + o.stock, 0);
+  $("#stock-kpis").innerHTML =
+    kpi("عدد الأصناف", fmtAr(list.length), "صنفًا في العرض الحالي") +
+    kpi("قيمة المخزون (بالتكلفة)", "$" + fmtAr(Math.round(val)), "بسعر الشراء") +
+    kpi("قيمة البيع المتوقعة", "$" + fmtAr(Math.round(ret)), ret > val ? "هامش متوقع $" + fmtAr(Math.round(ret - val)) : "بدون هامش محسوب") +
+    kpi("الوحدات في المخزن", fmtAr(units), "إجمالي القطع") +
+    kpi("تحت حد إعادة الطلب", fmtAr(low), "صنفًا يحتاج طلبًا", low ? "warn" : "");
+  const cats = groupSum(list, o => o.cat || "غير محدد", o => o.value).slice(0, 8);
+  $("#stock-cats").innerHTML = hBar(cats.map(c => ({ k: c.k, v: Math.round(c.v) })), { title: "قيمة المخزون حسب الفئة" });
+  const top = list.slice().sort((a, b) => b.value - a.value).slice(0, 8);
+  $("#stock-top").innerHTML = hBar(top.map(o => ({ k: o.name, v: Math.round(o.value) })), { title: "أعلى الأصناف بالقيمة" });
+  const rows = list.slice().sort((a, b) => b.value - a.value).slice(0, 40);
+  table("stock-table", [
+    { t: "الصنف", k: "name", f: r => esc(cut(r.name, 34)) },
+    { t: "الفئة", k: "cat" }, { t: "المخزن", k: "wh" },
+    { t: "الرصيد", k: "stock", num: true, f: r => fmtEn(r.stock, 0) },
+    { t: "حد الطلب", k: "reorder", num: true, f: r => r.reorder ? fmtEn(r.reorder, 0) : "—" },
+    { t: "القيمة", k: "value", num: true, f: r => fmtEn(Math.round(r.value), 0) },
+    { t: "الحالة", k: "status", f: r => pill(r.status) }
+  ], rows);
+  $("#stock-summary").innerHTML = bullets(summaryStock(I, list, val, ret));
+}
+function summaryStock(I, list, val, ret){
+  const out = [];
+  out.push("المخزون فيه " + fmtAr(list.length) + " صنفًا بقيمة " + fmtAr(Math.round(val)) + " دولار بسعر التكلفة، وقيمة بيع متوقعة " + fmtAr(Math.round(ret)) + " دولار.");
+  if (I.out.length) out.push(fmtAr(I.out.length) + " صنفًا رصيده صفر — أي طلب عليه لن يُنفَّذ قبل التوريد.");
+  if (I.low.length) out.push(fmtAr(I.low.length) + " صنفًا تحت حد إعادة الطلب، وأكبرها فجوةً: " + (I.low.slice().sort((a, b) => b.gap - a.gap)[0].name) + ".");
+  if (I.byCat.length) out.push("أكبر فئة بالقيمة: «" + I.byCat[0].k + "» بنسبة " + fmtAr(pct(I.byCat[0].v, I.total).toFixed(1)) + "٪ من قيمة المخزون.");
+  const topA = I.abc.filter(o => o.abc === "A").length;
+  out.push("تحليل ABC: " + fmtAr(topA) + " صنفًا (فئة A) يمثلون ٨٠٪ من قيمة المخزون — راقبهم أولًا.");
+  if (I.over.length) out.push(fmtAr(I.over.length) + " صنفًا رصيده أكثر من ٣ أضعاف حد الطلب — رأس مال محبوس.");
+  if (I.q.noCost) out.push("تنبيه: " + fmtAr(I.q.noCost) + " صنفًا بدون سعر تكلفة، فقيمته محسوبة صفرًا.");
+  return out;
+}
+
+/* ---------- إعادة الطلب ---------- */
+function suggestQty(o){
+  if (o.reorder > 0) return Math.max(1, Math.ceil(o.reorder * 2 - o.stock));
+  return Math.max(1, Math.ceil(Math.max(o.stock, 5) * 0.5));
+}
+function renderReorder(){
+  const I = S.inv, list = filtered().filter(o => o.status === "low" || o.status === "out")
+    .sort((a, b) => (b.gap || b.reorder) - (a.gap || a.reorder));
+  const cost = list.reduce((s, o) => s + suggestQty(o) * (o.cost || 0), 0);
+  const units = list.reduce((s, o) => s + suggestQty(o), 0);
+  $("#reorder-kpis").innerHTML =
+    kpi("أصناف تحتاج طلبًا", fmtAr(list.length), "تحت الحد أو رصيدها صفر", list.length ? "warn" : "") +
+    kpi("الوحدات المقترح طلبها", fmtAr(units), "حسب حد الطلب × ٢") +
+    kpi("تكلفة الطلب التقديرية", "$" + fmtAr(Math.round(cost)), "بسعر التكلفة الحالي") +
+    kpi("أصناف نفدت", fmtAr(I.out.length), "رصيدها صفر", I.out.length ? "alert" : "");
+  const top = list.slice(0, 8);
+  $("#reorder-chart").innerHTML = vBar(top.map(o => ({ k: o.name, v: suggestQty(o) })), { title: "أكبر الكميات المطلوبة" });
+  table("reorder-table", [
+    { t: "الصنف", k: "name", f: r => esc(cut(r.name, 30)) },
+    { t: "المخزن", k: "wh" },
+    { t: "الرصيد", k: "stock", num: true, f: r => fmtEn(r.stock, 0) },
+    { t: "حد الطلب", k: "reorder", num: true, f: r => r.reorder ? fmtEn(r.reorder, 0) : "—" },
+    { t: "المقترح طلبه", k: "s", num: true, f: r => fmtEn(suggestQty(r), 0) },
+    { t: "التكلفة", k: "c", num: true, f: r => fmtEn(Math.round(suggestQty(r) * (r.cost || 0)), 0) },
+    { t: "الحالة", k: "status", f: r => pill(r.status) }
+  ], list);
+  $("#reorder-summary").innerHTML = bullets(list.length
+    ? ["قائمة الطلب فيها " + fmtAr(list.length) + " صنفًا بتكلفة تقديرية " + fmtAr(Math.round(cost)) + " دولار.",
+       "الكمية المقترحة = (حد إعادة الطلب × ٢) − الرصيد الحالي، أي إعادة التخزين إلى ضعف الحد.",
+       "راجعها قبل الإرسال: الكميات تقديرية وبتعتمد على مدة التوريد عندك."]
+    : ["مفيش أي صنف تحت حد إعادة الطلب في النطاق الحالي — المخزون مظبوط."]);
+}
+/* ---------- تحليل ABC ---------- */
+function renderABC(){
+  const I = S.inv;
+  const list = I.abc.filter(o => !S.f.wh && !S.f.cat && !S.f.q ? true : true);
+  const a = list.filter(o => o.abc === "A"), b = list.filter(o => o.abc === "B"), c = list.filter(o => o.abc === "C");
+  const sum = arr => arr.reduce((s, o) => s + o.value, 0);
+  $("#abc-kpis").innerHTML =
+    kpi("فئة A", fmtAr(a.length), fmtAr(pct(sum(a), I.total).toFixed(1)) + "٪ من القيمة", "warn") +
+    kpi("فئة B", fmtAr(b.length), fmtAr(pct(sum(b), I.total).toFixed(1)) + "٪ من القيمة") +
+    kpi("فئة C", fmtAr(c.length), fmtAr(pct(sum(c), I.total).toFixed(1)) + "٪ من القيمة") +
+    kpi("إجمالي القيمة", "$" + fmtAr(Math.round(I.total)), "بسعر التكلفة");
+  $("#abc-chart").innerHTML = hBar([{ k: "A", v: Math.round(sum(a)) }, { k: "B", v: Math.round(sum(b)) }, { k: "C", v: Math.round(sum(c)) }], { title: "قيمة المخزون لكل فئة" });
+  table("abc-table", [
+    { t: "الصنف", k: "name", f: r => esc(cut(r.name, 30)) },
+    { t: "الفئة", k: "abc", f: r => '<span class="pill ' + (r.abc === "A" ? "warn" : r.abc === "B" ? "ok" : "") + '">' + r.abc + "</span>" },
+    { t: "الرصيد", k: "stock", num: true, f: r => fmtEn(r.stock, 0) },
+    { t: "القيمة", k: "value", num: true, f: r => fmtEn(Math.round(r.value), 0) },
+    { t: "نسبة القيمة", k: "share", num: true, f: r => fmtEn(r.share, 1) + "٪" },
+    { t: "تراكمي", k: "cum", num: true, f: r => fmtEn(r.cum, 1) + "٪" }
+  ], list.slice(0, 60));
+  $("#abc-summary").innerHTML = bullets([
+    "فئة A: " + fmtAr(a.length) + " صنفًا بقيمة " + fmtAr(Math.round(sum(a))) + " دولار — دي الأصناف اللي تستاهل متابعة أسبوعية ومخزون آمن.",
+    "فئة C: " + fmtAr(c.length) + " صنفًا بقيمة " + fmtAr(Math.round(sum(c))) + " دولار بس — لا تصرف عليها وقت أو رأس مال كبير.",
+    "لو حبيت تقلل رأس المال المحبوس، ابدأ بفئة C: قلل كميات الطلب وقلل عدد الأصناف."
+  ]);
+}
+/* ---------- جودة البيانات ---------- */
+function renderQuality(){
+  const I = S.inv, q = I.q;
+  $("#q-kpis").innerHTML =
+    kpi("خلايا ناقصة", fmtAr(q.missing), "في الملف كله", q.missing ? "warn" : "") +
+    kpi("أكواد مكررة", fmtAr(q.dupSku), "نفس كود الصنف في أكثر من صف", q.dupSku ? "warn" : "") +
+    kpi("أرصدة سالبة", fmtAr(q.negStock), "رصيد أقل من صفر", q.negStock ? "alert" : "") +
+    kpi("بدون سعر تكلفة", fmtAr(q.noCost), "قيمتها محسوبة صفرًا") +
+    kpi("بدون فئة", fmtAr(q.noCat), "تصنيفها غير محدد") +
+    kpi("بدون حد طلب", fmtAr(q.noReorder), "مش هتظهر في قائمة الطلب");
+  const cols = I.C;
+  const map = [
+    ["كود الصنف", cols.sku], ["اسم الصنف", cols.item], ["الفئة", cols.cat], ["المخزن", cols.wh],
+    ["الرصيد", cols.stock], ["حد إعادة الطلب", cols.reorder], ["سعر التكلفة", cols.cost], ["سعر البيع", cols.price], ["آخر حركة", cols.date]
+  ];
+  $("#q-cols").innerHTML = map.map(m => '<tr><td>' + m[0] + "</td><td>" + (m[1] ? esc(m[1]) : '<span class="pill bad">غير موجود</span>') + "</td></tr>").join("");
+  const problems = [];
+  if (q.negStock) problems.push("فيه " + fmtAr(q.negStock) + " صنفًا رصيده سالب — غالبًا خطأ إدخال أو مرتجع مش مسجل.");
+  if (q.dupSku) problems.push(fmtAr(q.dupSku) + " كود صنف متكرر — دمجهم في صنف واحد قبل أي قرار شراء.");
+  if (q.noCost) problems.push(fmtAr(q.noCost) + " صنفًا بدون سعر تكلفة — أي حساب لقيمة المخزون هيكون أقل من الحقيقة.");
+  if (q.noReorder) problems.push(fmtAr(q.noReorder) + " صنفًا بدون حد إعادة طلب — مش هيظهروا في قائمة الطلب مهما نزل رصيدهم.");
+  if (!cols.date) problems.push("مفيش عمود لتاريخ آخر حركة — بدون كده مش ممكن نعرف الأصناف الراكدة.");
+  $("#q-notes").innerHTML = bullets(problems.length ? problems : ["الملف نضيف: كل الأعمدة الأساسية موجودة ومفيش تكرار أو أرصدة سالبة."]);
+}
+
+/* ---------- عام ---------- */
+function bullets(items){
+  return "<ul>" + items.map(t => "<li>" + t + "</li>").join("") + "</ul>";
+}
+function renderAll(){
+  if (!S.inv || !S.inv.ok) return;
+  renderStock(); renderReorder(); renderABC(); renderQuality();
+  showView(S.view);
+}
+function showView(v){
+  S.view = v;
+  ["stock", "reorder", "abc", "quality"].forEach(x => $("#view-" + x).classList.toggle("hidden", x !== v));
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v ? "true" : "false"));
+}
+function loadText(text, name, enc){
+  let parsed;
+  try { parsed = parseCSV(text); }
+  catch (e){ notice("bad", "تعذّرت قراءة الملف: " + esc(e.message)); return; }
+  loadTable(parsed.headers, parsed.rows, name, parsed.delim, enc);
+}
+function loadTable(headers, rows, name, delim, enc){
+  try {
+    const t0 = performance.now();
+    if (!headers.length || !rows.length){
+      notice("bad", "الملف فاضي أو مفيش صفوف بيانات بعد سطر الأعمدة.");
+      return;
+    }
+    S.headers = headers; S.rows = rows; S.name = name; S.delim = delim || ",";
+    const inv = analyzeInventory(headers, rows);
+    if (!inv.ok){
+      notice("bad", "مش قادر أحلّل الملف: " + esc(inv.reason));
+      return;
+    }
+    S.inv = inv;
+    S.f = { wh: "", cat: "", q: "" };
+    fillSelect("#f-wh", inv.byWh.map(x => x.k), "", "كل المخازن");
+    fillSelect("#f-cat", inv.byCat.map(x => x.k), "", "كل الفئات");
+    $("#f-q").value = "";
+    $("#panel").classList.remove("hidden");
+    $("#empty").classList.add("hidden");
+    renderAll();
+    const dt = Math.round(performance.now() - t0);
+    let html = "تم تحميل <b>" + esc(name) + "</b> — " + fmtAr(rows.length) + " صف و" + fmtAr(headers.length) + " عمودًا، " + fmtAr(inv.items.length) + " صنفًا.";
+    if (enc && enc !== "UTF-8") html += " ترميز الملف: <b>" + esc(enc) + "</b>.";
+    html += " <span style='opacity:.7'>(زمن المعالجة: " + fmtAr(dt) + " مللي ثانية)</span>";
+    notice("ok", html);
+    $("#stamp").textContent = "آخر تحليل: " + fmtAr(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })) + " · " + fmtAr(inv.items.length) + " صنف";
+    window.__INV_READY = { rows: rows.length, cols: headers.length, items: inv.items.length, low: inv.low.length, out: inv.out.length, total: Math.round(inv.total) };
+  } catch (e){
+    notice("bad", "تعذّرت قراءة الملف: " + esc(e.message) + ".");
+    console.error(e);
+  }
+}
+/* Excel على ويندوز عربي يحفظ CSV بترميز Windows-1256 لا UTF-8 */
+function decodeText(u8){
+  try { return { text: new TextDecoder("utf-8", { fatal: true }).decode(u8), enc: "UTF-8" }; }
+  catch (e1){
+    try { return { text: new TextDecoder("windows-1256").decode(u8), enc: "Windows-1256" }; }
+    catch (e2){ return { text: new TextDecoder("utf-8").decode(u8), enc: "UTF-8" }; }
+  }
+}
+function readFile(file){
+  $("#loading").classList.remove("hidden");
+  const isX = /\.(xlsx|xlsm)$/i.test(file.name || "");
+  if (isX){
+    const fr = new FileReader();
+    fr.onload = async () => {
+      try {
+        const out = await readXlsx(fr.result);
+        $("#loading").classList.add("hidden");
+        loadTable(out.headers, out.rows, file.name, "xlsx");
+      } catch (e){
+        $("#loading").classList.add("hidden");
+        notice("bad", "تعذّرت قراءة ملف Excel: " + esc(e.message) + ". جرّب تصديره CSV.");
+      }
+    };
+    fr.onerror = () => { $("#loading").classList.add("hidden"); notice("bad", "تعذّرت قراءة الملف من الجهاز."); };
+    fr.readAsArrayBuffer(file);
+    return;
+  }
+  const fr = new FileReader();
+  fr.onload = () => {
+    $("#loading").classList.add("hidden");
+    const d = decodeText(new Uint8Array(fr.result));
+    loadText(d.text, file.name, d.enc);
+  };
+  fr.onerror = () => { $("#loading").classList.add("hidden"); notice("bad", "تعذّرت قراءة الملف من الجهاز."); };
+  fr.readAsArrayBuffer(file);
+}
+function csvEscape(v){ const s = String(v == null ? "" : v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function downloadCSV(filename, headers, rows){
+  const lines = [headers.map(csvEscape).join(",")].concat(rows.map(r => headers.map(h => csvEscape(r[h])).join(",")));
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function exportReorder(){
+  const list = filtered().filter(o => o.status === "low" || o.status === "out");
+  const out = list.map(o => ({ "الصنف": o.name, "الكود": o.k, "الفئة": o.cat, "المخزن": o.wh,
+    "الرصيد": o.stock, "حد الطلب": o.reorder, "الكمية المقترحة": suggestQty(o), "تكلفة الوحدة": o.cost,
+    "التكلفة التقديرية": Math.round(suggestQty(o) * (o.cost || 0)) }));
+  downloadCSV("قائمة-إعادة-الطلب.csv", ["الصنف", "الكود", "الفئة", "المخزن", "الرصيد", "حد الطلب", "الكمية المقترحة", "تكلفة الوحدة", "التكلفة التقديرية"], out);
+}
+
+/* ---------- النموذج المدمج ---------- */
+const SAMPLE_TEXT = "كود الصنف,الصنف,الفئة,المخزن,الرصيد,حد إعادة الطلب,سعر التكلفة,سعر البيع,آخر حركة\n" +
+"SKU-1001,حاسوب محمول 14 بوصة,أجهزة,المخزن الرئيسي,12,5,12000,15500,2026-12-18\n" +
+"SKU-1002,شاشة 24 بوصة,شاشات,المخزن الرئيسي,3,6,4800,6400,2026-12-19\n" +
+"SKU-1003,كيبورد عربي,ملحقات,فرع أسيوط,48,20,600,850,2026-12-20\n" +
+"SKU-1004,ماوس لاسلكي,ملحقات,فرع أسيوط,0,15,350,520,2026-12-11\n" +
+"SKU-1005,طابعة ليزر,طابعات,المخزن الرئيسي,7,4,3200,4300,2026-12-17\n" +
+"SKU-1006,حبر طابعة,مستهلكات,المخزن الرئيسي,2,12,420,650,2026-12-20\n" +
+"SKU-1007,كرسي مكتب,أثاث,فرع طنطا,9,4,2500,3400,2026-12-15\n" +
+"SKU-1008,مكتب خشبي,أثاث,فرع طنطا,26,5,3900,5400,2026-12-09\n" +
+"SKU-1009,كابل HDMI,ملحقات,فرع المنصورة,64,25,90,160,2026-12-20\n" +
+"SKU-1010,راوتر واي فاي,شبكات,فرع المنصورة,4,8,1400,1950,2026-12-14\n" +
+"SKU-1011,هارد خارجي 1 تيرا,تخزين,المخزن الرئيسي,18,6,2100,2900,2026-12-19\n" +
+"SKU-1012,فلاشة 32 جيجا,تخزين,فرع أسيوط,0,30,180,290,2026-12-05\n";
+
+/* ---------- التشغيل ---------- */
+function wire(){
+  const drop = $("#drop"), input = $("#file");
+  drop.addEventListener("click", e => { if (!e.target.closest("[data-sample]")) input.click(); });
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", e => {
+    e.preventDefault(); drop.classList.remove("over");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+  });
+  input.addEventListener("change", () => { if (input.files[0]) readFile(input.files[0]); });
+  document.querySelectorAll("[data-sample]").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation();
+    loadText(SAMPLE_TEXT, "نموذج-مخزون.csv", "UTF-8");
+  }));
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => showView(t.dataset.v)));
+  $("#f-wh").addEventListener("change", e => { S.f.wh = e.target.value; renderAll(); });
+  $("#f-cat").addEventListener("change", e => { S.f.cat = e.target.value; renderAll(); });
+  $("#f-q").addEventListener("input", e => { S.f.q = e.target.value; renderAll(); });
+  $("#f-reset").addEventListener("click", () => {
+    S.f = { wh: "", cat: "", q: "" };
+    $("#f-wh").value = ""; $("#f-cat").value = ""; $("#f-q").value = "";
+    renderAll();
+  });
+  $("#reorder-export").addEventListener("click", exportReorder);
+}
+wire();
+
+</script>
+</body>
+</html>
